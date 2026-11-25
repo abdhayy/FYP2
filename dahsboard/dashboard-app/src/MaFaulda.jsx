@@ -15,20 +15,22 @@ export default function MaFaulda() {
   const [d, setD] = useState(null);
   const [missing, setMissing] = useState(false);
   const [zKey, setZKey] = useState("cage_fault");
+  const [sc, setSc] = useState(null);
 
   useEffect(() => {
     fetch("./data/mafaulda.json")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setD)
+      .then((j) => { setD(j); setSc(j.default || null); })
       .catch(() => setMissing(true));
   }, []);
 
+  const B = d && d.scenarios && sc ? d.scenarios[sc] : d;
   const scatter = useMemo(() => {
-    if (!d) return {};
+    if (!B) return {};
     const out = {};
-    for (const c of CLASSES) out[c] = d.files_detail.filter((f) => f.cls === c && f.split === "test" && f.z[zKey] !== null).map((f) => ({ fr: f.fr, z: f.z[zKey], file: f.file }));
+    for (const c of CLASSES) out[c] = B.files_detail.filter((f) => f.cls === c && f.split === "test" && f.z[zKey] !== null).map((f) => ({ fr: f.fr, z: f.z[zKey], file: f.file }));
     return out;
-  }, [d, zKey]);
+  }, [B, zKey]);
 
   if (missing)
     return (
@@ -43,7 +45,7 @@ export default function MaFaulda() {
     );
   if (!d) return <div className="card loading">Loading MaFaulDa results…</div>;
 
-  const E = d.envelope_choice, N = d.entropy_choice;
+  const E = B.envelope_choice, N = B.entropy_choice;
   return (
     <div className="window">
       <div className="banner-wrap">
@@ -56,22 +58,39 @@ export default function MaFaulda() {
         </div>
       </div>
 
+      {d.scenarios && (
+        <div className="panel">
+          <div className="controls" style={{ justifyContent: "center" }}>
+            <b>Test set:</b>
+            {Object.entries(d.scenarios).map(([k, v]) => (
+              <button key={k} className={sc === k ? "tab on" : "tab"} onClick={() => setSc(k)}>{v.label}</button>
+            ))}
+          </div>
+          <p className="muted small" style={{ textAlign: "center", margin: "6px 0 0" }}>
+            <b>0g only</b> = the fair test (normal files have no imbalance weight either). <b>All weights</b> adds 6g–35g files, where part of the
+            "evidence" is the imbalance, not the bearing. <b>Masked</b> = fault lines within ±{d.settings.mask_hz} Hz of a shaft harmonic are ignored.
+          </p>
+        </div>
+      )}
+
+      {d.separability && <Separability sep={d.separability} />}
+
       <div className="grid2">
         <div className="panel">
           <div className="panel-title bold">Detection on the TEST half</div>
           <table className="tbl wide">
             <thead>
-              <tr><th>Class</th><th>Files</th><th>Envelope: fault / normal correct</th><th>Envelope: right fault type</th><th>Entropy: correct</th></tr>
+              <tr><th>Class</th><th>Files</th><th>A · Envelope: fault / normal correct</th><th>B · Right fault type (of the detected)</th><th>Entropy: correct</th></tr>
             </thead>
             <tbody>
-              {CLASSES.filter((c) => d.test[c]).map((c) => {
-                const v = d.test[c];
+              {CLASSES.filter((c) => B.test[c]).map((c) => {
+                const v = B.test[c];
                 return (
                   <tr key={c}>
                     <td style={{ color: COLORS[c], fontWeight: 700 }}>{NAMES[c]}</td>
                     <td>{v.n}</td>
                     <td><Bar v={v.env_correct} /></td>
-                    <td>{c === "normal" ? "–" : <Bar v={v.env_type_correct} />}</td>
+                    <td>{c === "normal" ? "–" : v.type_possible === false ? <span className="muted small">not possible — all lines on shaft harmonics</span> : v.type_given_detected === null || v.type_given_detected === undefined ? <Bar v={v.env_type_correct} /> : <Bar v={v.type_given_detected} />}</td>
                     <td><Bar v={v.ent_correct} /></td>
                   </tr>
                 );
@@ -86,7 +105,12 @@ export default function MaFaulda() {
           <table className="tbl wide">
             <thead><tr><th>Detector</th><th>Sensor</th><th>Band / measure</th><th>Tune hit</th><th>Tune false alarm</th></tr></thead>
             <tbody>
-              {Object.entries(E).map(([c, e]) => (
+              {Object.entries(E).map(([c, e]) => !e ? (
+                <tr key={c}>
+                  <td style={{ color: COLORS[c], fontWeight: 700 }}>{NAMES[c]}</td>
+                  <td colSpan={4} className="muted">no detector — every {c === "outer_race" ? "BPFO" : "fault"} line sits on a shaft harmonic</td>
+                </tr>
+              ) : (
                 <tr key={c}>
                   <td style={{ color: COLORS[c], fontWeight: 700 }}>{NAMES[c]}</td>
                   <td>{e.sensor}</td>
@@ -113,8 +137,8 @@ export default function MaFaulda() {
                 <tr key={a}>
                   <td style={{ color: COLORS[a], fontWeight: 700 }}>{NAMES[a]}</td>
                   {CLASSES.map((b) => (
-                    <td key={b} style={{ fontWeight: a === b ? 700 : 400, background: a === b ? "#eaf6ea" : d.confusion_test[a][b] ? "#fdeaea" : undefined }}>
-                      {d.confusion_test[a][b]}
+                    <td key={b} style={{ fontWeight: a === b ? 700 : 400, background: a === b ? "#eaf6ea" : B.confusion_test[a][b] ? "#fdeaea" : undefined }}>
+                      {B.confusion_test[a][b]}
                     </td>
                   ))}
                 </tr>
@@ -128,7 +152,7 @@ export default function MaFaulda() {
         <div className="panel-title bold">
           z-score of the{" "}
           <select value={zKey} onChange={(e) => setZKey(e.target.value)}>
-            {Object.keys(E).map((c) => <option key={c} value={c}>{NAMES[c]} detector</option>)}
+            {Object.keys(E).filter((c) => E[c]).map((c) => <option key={c} value={c}>{NAMES[c]} detector</option>)}
           </select>{" "}
           against shaft speed (test files) — above the red line = fault declared
         </div>
@@ -151,7 +175,7 @@ export default function MaFaulda() {
         <table className="tbl wide">
           <thead><tr><th>Bearing</th><th>Weight</th><th>Fault</th><th>Files</th><th>Envelope detected</th><th>Right type</th><th>Entropy detected</th></tr></thead>
           <tbody>
-            {d.by_group_test.map((g, i) => (
+            {B.by_group_test.map((g, i) => (
               <tr key={i}>
                 <td>{g.bearing}</td><td>{g.weight}</td>
                 <td style={{ color: COLORS[g.cls], fontWeight: 600 }}>{NAMES[g.cls]}</td>
@@ -179,6 +203,42 @@ function Bar({ v }) {
         <div style={{ width: `${Math.round(v * 100)}%`, height: "100%", background: c }} />
       </div>
       <b style={{ color: c }}>{pct(v)}</b>
+    </div>
+  );
+}
+
+// Which fault lines coincide with a shaft harmonic for the MaFaulDa bearing (BPFO = 2.998 x fr, BPFI = 5.002 x fr ...).
+function Separability({ sep }) {
+  const nm = { FTF: "cage_fault", BSF: "ball_fault", BPFO: "outer_race", BPFI: null };
+  return (
+    <div className="panel">
+      <div className="panel-title bold">Can each fault be told apart from shaft vibration? (fault lines vs shaft harmonics k × fr, at 25 Hz)</div>
+      <table className="tbl wide">
+        <thead><tr><th>Fault</th><th>Lines (× shaft speed)</th><th>Verdict</th></tr></thead>
+        <tbody>
+          {Object.entries(sep).map(([f, ls]) => {
+            const all = ls.every((l) => l.masked);
+            return (
+              <tr key={f}>
+                <td style={{ color: nm[f] ? COLORS[nm[f]] : "#555", fontWeight: 700 }}>{f}</td>
+                <td>
+                  {ls.map((l) => (
+                    <span key={l.name} style={{ marginRight: 12, color: l.masked ? RED : undefined }} title={`nearest shaft harmonic ${l.nearest}, ${l.gap_hz} Hz away`}>
+                      {l.name} {l.ratio}×{l.masked ? ` ≈ ${l.nearest}` : ""}
+                    </span>
+                  ))}
+                </td>
+                <td style={{ color: all ? RED : GREEN, fontWeight: 600 }}>{all ? "NOT separable — every line is a shaft harmonic" : "separable"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="muted small">
+        On this bearing BPFO ≈ 3 × fr and BPFI ≈ 5 × fr, so imbalance, misalignment or coupling vibration appears at exactly the same frequencies.
+        That is why many cage and ball files were called "outer race". With masking these lines are ignored, so an outer-race fault can still
+        be <i>detected</i> (by the other detectors or entropy) but not <i>named</i> from its frequency.
+      </p>
     </div>
   );
 }

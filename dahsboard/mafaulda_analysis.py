@@ -133,11 +133,17 @@ def shaft_speed(tach, path=""):
     return fr if speed_ok(fr, path) else name_speed(path)
 
 
+FEATURE_VERSION = 2      # 2 = per-line strengths saved too (needed for shaft-harmonic masking)
+MASK_HZ = 1.0            # a fault line closer than this to k x shaft speed cannot be told apart from shaft vibration
+MAX_HARMONIC = 20
+
+
 def features(path):
     x = pd.read_csv(path, header=None).to_numpy(dtype=float)
     fr = shaft_speed(x[:, 0], path)
     F = {"fr": fr, **{k: v * fr for k, v in FAULT_FACTORS.items()}}
-    row = {"fr": round(fr, 4)}
+    lines = M.fault_lines(F)
+    row = {"fr": round(fr, 4), "fv": FEATURE_VERSION}
     for c in ACC_COLS:
         s = x[:, c - 1]
         for bi, band in enumerate(BANDS):
@@ -145,6 +151,9 @@ def features(path):
             fq, ae = M.welch_amplitude_spectrum(env, fe, 3)
             for k, v in M.diagnose(fq, ae, F).items():
                 row[f"c{c}_b{bi}_{k}"] = round(v, 3)
+            for k, ls in lines.items():                      # strength of every single line (same order as fault_lines)
+                for j, (_, fl) in enumerate(ls):
+                    row[f"L{c}_b{bi}_{k}_{j}"] = round(M.line_snr_db(fq, ae, fl), 3)
         d = M.decimate_stages(s - s.mean(), FS // ENT_FS)
         vals, _ = M.entropy_of_window(d, ENT_FS, M.ANALYSIS_FS)
         for k, v in vals.items():
@@ -161,6 +170,19 @@ def _job(item):
         return {"path": path, **d, "error": str(exc), "sec": round(time.time() - t0, 1)}
 
 
+def save_csv(df, path, final):
+    """Save, but do not crash when the file is open in Excel (Windows locks it)."""
+    while True:
+        try:
+            df.to_csv(path, index=False)
+            return
+        except PermissionError:
+            if not final:
+                print(f"  (could not save {os.path.basename(path)} - is it open in Excel? Will try again later)")
+                return
+            input(f"\n{path} is open in another program (Excel?). Close it, then press Enter to save ... ")
+
+
 def run_features(root, script, workers, limit):
     os.makedirs(RESULTS, exist_ok=True)
     out_csv = os.path.join(RESULTS, "mafaulda_features.csv")
@@ -169,6 +191,12 @@ def run_features(root, script, workers, limit):
         raise SystemExit(f"No MaFaulDa CSV files found under {root}")
     done = pd.read_csv(out_csv) if os.path.exists(out_csv) else pd.DataFrame()
     have = set(done["path"]) if len(done) else set()
+    if len(done) and ("fv" not in done.columns or (done.fv.fillna(0) < FEATURE_VERSION).any()):
+        old = done.fv.fillna(0) < FEATURE_VERSION if "fv" in done.columns else np.ones(len(done), bool)
+        print(f"{int(np.sum(old))} saved file(s) are from an older version of this script (no per-line strengths) "
+              f"and will be processed again")
+        done = done[~np.asarray(old)].reset_index(drop=True)
+        have = set(done["path"]) if len(done) else set()
     if len(done):                                   # files saved with an impossible shaft speed (old tachometer bug): redo them
         bad = ~np.array([speed_ok(f, p) for f, p in zip(done.fr, done.path)])
         if bad.any():
@@ -189,9 +217,9 @@ def run_features(root, script, workers, limit):
             if i % 10 == 0 or i == len(todo):
                 eta = (time.time() - t0) / i * (len(todo) - i)
                 print(f"  {i}/{len(todo)} files, about {eta / 60:.0f} min left")
-                pd.concat([done, pd.DataFrame(rows)], ignore_index=True).to_csv(out_csv, index=False)
+                save_csv(pd.concat([done, pd.DataFrame(rows)], ignore_index=True), out_csv, final=False)
     df = pd.concat([done, pd.DataFrame(rows)], ignore_index=True)
-    df.to_csv(out_csv, index=False)
+    save_csv(df, out_csv, final=True)
     return df
 
 
@@ -222,93 +250,150 @@ def score(z, cls, target, positive_if):
     return hit - fa, hit, fa
 
 
-def evaluate(df, script_name):
-    df = df[(df.get("error", "").fillna("") == "") & df.fr.notna()].copy()
-    df = df.reset_index(drop=True)
-    n_norm = (df.cls == "normal").sum()
-    if n_norm < 4:
-        raise SystemExit(f"Only {n_norm} normal files: need at least 4 (better all ~49) to build the healthy range.")
-    df["split"] = df.path.map(split_of)
-    feat_cols = [c for c in df.columns if c.startswith("c") and "_" in c and c[1].isdigit()]
-    Z = zscores(df, feat_cols)
-    tune, test = df.split == "tune", df.split == "test"
-    cls = df.cls.to_numpy()
+def add_masked_evidence(df):
+    """Evidence WITHOUT the fault lines that sit on a shaft harmonic (k x fr +/- MASK_HZ): mean of the two strongest
+    remaining lines, or NaN when no line of that fault is left ("not separable from shaft vibration")."""
+    out = {}
+    for i, r in enumerate(df.itertuples(index=False)):
+        fr = r.fr
+        F = {"fr": fr, **{k: v * fr for k, v in FAULT_FACTORS.items()}}
+        harm = np.arange(1, MAX_HARMONIC + 1) * fr
+        for fault, ls in M.fault_lines(F).items():
+            keep = [j for j, (_, fl) in enumerate(ls) if np.min(np.abs(harm - fl)) > MASK_HZ]
+            for c in ACC_COLS:
+                for bi in range(len(BANDS)):
+                    key = f"m{c}_b{bi}_{fault}"
+                    vals = sorted([getattr(r, f"L{c}_b{bi}_{fault}_{j}") for j in keep], reverse=True)
+                    vals = [v for v in vals if np.isfinite(v)]
+                    out.setdefault(key, np.full(len(df), np.nan))[i] = np.mean(vals[:2]) if vals else np.nan
+    return pd.concat([df, pd.DataFrame(out, index=df.index)], axis=1)
 
-    # ---- envelope: for every fault class choose the accelerometer x band whose fault evidence rises most
+
+def separability(fr=25.0):
+    """Which fault lines coincide with a shaft harmonic for this bearing (shown in the dashboard)."""
+    F = {"fr": fr, **{k: v * fr for k, v in FAULT_FACTORS.items()}}
+    harm = np.arange(1, MAX_HARMONIC + 1) * fr
+    out = {}
+    for fault, ls in M.fault_lines(F).items():
+        out[fault] = [{"name": n, "ratio": round(fl / fr, 3), "hz": round(fl, 2),
+                       "nearest": f"{int(np.argmin(np.abs(harm - fl))) + 1} x fr",
+                       "gap_hz": round(float(np.min(np.abs(harm - fl))), 2),
+                       "masked": bool(np.min(np.abs(harm - fl)) <= MASK_HZ)} for n, fl in ls]
+    return out
+
+
+def evaluate_block(df, Z, masked, label):
+    """Choose the detectors on the tune half of `df`, report on its test half."""
+    tune, test = (df.split == "tune").to_numpy(), (df.split == "test").to_numpy()
+    cls = df.cls.to_numpy()
+    pre = "m" if masked else "c"
     env_choice = {}
     for target, line in CLASS_LINE.items():
         best = None
         for c in ACC_COLS:
             for bi in range(len(BANDS)):
-                col = f"c{c}_b{bi}_{line}"
-                s, hit, fa = score(Z.loc[tune, col].to_numpy(), cls[tune], target, lambda v: v >= Z_CLEAR)
-                if best is None or s > best[0]:
-                    best = (s, col, c, bi, hit, fa)
-        env_choice[target] = {"feature": best[1], "column": best[2], "sensor": ACC_COLS[best[2]],
-                              "band": list(BANDS[best[3]]), "line": line,
-                              "tune_hit": round(best[4], 3), "tune_false_alarm": round(best[5], 3)}
+                col = f"{pre}{c}_b{bi}_{line}"
+                z = Z.loc[df.index[tune], col].to_numpy()
+                if not np.isfinite(z).any():
+                    continue
+                sc, hit, fa = score(np.nan_to_num(z, nan=-np.inf), cls[tune], target, lambda v: v >= Z_CLEAR)
+                if best is None or sc > best[0]:
+                    best = (sc, col, c, bi, hit, fa)
+        env_choice[target] = None if best is None else {
+            "feature": best[1], "column": best[2], "sensor": ACC_COLS[best[2]], "band": list(BANDS[best[3]]),
+            "line": line, "tune_hit": round(best[4], 3), "tune_false_alarm": round(best[5], 3)}
 
-    # ---- entropy: choose the accelerometer x entropy that moves most (either direction) for ANY bearing fault
-    ent_keys = list(M.ENT_KEYS)
     any_fault = np.where(cls == "normal", "normal", "fault")
     best = None
     for c in ACC_COLS:
-        for k in ent_keys:
+        for k in M.ENT_KEYS:
             col = f"c{c}_{k}"
-            s, hit, fa = score(Z.loc[tune, col].to_numpy(), any_fault[tune], "fault", lambda v: np.abs(v) >= Z_CLEAR)
-            if best is None or s > best[0]:
-                best = (s, col, c, k, hit, fa)
+            sc, hit, fa = score(Z.loc[df.index[tune], col].to_numpy(), any_fault[tune], "fault", lambda v: np.abs(v) >= Z_CLEAR)
+            if best is None or sc > best[0]:
+                best = (sc, col, c, k, hit, fa)
     ent_choice = {"feature": best[1], "column": best[2], "sensor": ACC_COLS[best[2]], "entropy": best[3],
                   "name": M.ENT_NAMES[best[3]], "tune_hit": round(best[4], 3), "tune_false_alarm": round(best[5], 3)}
 
-    # ---- verdicts for every file
-    zf = {t: Z[ch["feature"]].to_numpy() for t, ch in env_choice.items()}
-    stack = np.vstack([zf[t] for t in CLASS_LINE])
+    # step A: IS there a fault (any detector fires)?  step B: WHICH fault (only among detectors that exist)
+    usable = [t for t in CLASS_LINE if env_choice[t]]
+    zf = {t: (Z.loc[df.index, env_choice[t]["feature"]].to_numpy() if env_choice[t] else np.full(len(df), np.nan))
+          for t in CLASS_LINE}
+    stack = np.vstack([np.nan_to_num(zf[t], nan=-np.inf) for t in usable])
     env_fault = (stack >= Z_CLEAR).any(axis=0)
-    env_type = np.array(list(CLASS_LINE))[np.argmax(stack, axis=0)]
-    df["env_verdict"] = np.where(env_fault, env_type, "normal")
-    df["ent_z"] = Z[ent_choice["feature"]].to_numpy()
-    df["ent_verdict"] = np.where(np.abs(df.ent_z) >= Z_CLEAR, "fault", "normal")
+    env_type = np.array(usable)[np.argmax(stack, axis=0)]
+    d = df[["path", "cls", "bearing", "weight", "fr", "split"]].copy()
+    d["env"] = np.where(env_fault, env_type, "normal")
+    d["entZ"] = Z.loc[df.index, ent_choice["feature"]].to_numpy()
+    d["ent"] = np.where(np.abs(d.entZ) >= Z_CLEAR, "fault", "normal")
     for t in CLASS_LINE:
-        df[f"z_{t}"] = zf[t]
+        d[f"z_{t}"] = zf[t]
 
     def rates(sub):
         out = {}
         for c in CLASSES:
-            s = sub[sub.cls == c]
-            if not len(s):
+            s_ = sub[sub.cls == c]
+            if not len(s_):
                 continue
-            det = (s.env_verdict != "normal") if c != "normal" else (s.env_verdict == "normal")
-            typ = (s.env_verdict == c)
-            ent = (s.ent_verdict == "fault") if c != "normal" else (s.ent_verdict == "normal")
-            out[c] = {"n": int(len(s)), "env_correct": round(float(det.mean()), 3),
-                      "env_type_correct": round(float(typ.mean()), 3), "ent_correct": round(float(ent.mean()), 3)}
+            det = (s_.env != "normal") if c != "normal" else (s_.env == "normal")
+            hit = s_[s_.env != "normal"]
+            out[c] = {"n": int(len(s_)), "env_correct": round(float(det.mean()), 3),
+                      "env_type_correct": round(float((s_.env == c).mean()), 3),
+                      "type_given_detected": None if c == "normal" or not len(hit) else round(float((hit.env == c).mean()), 3),
+                      "type_possible": c == "normal" or c in usable,
+                      "ent_correct": round(float(((s_.ent == "fault") if c != "normal" else (s_.ent == "normal")).mean()), 3)}
         return out
 
-    T = df[test]
-    confusion = {a: {b: int(((T.cls == a) & (T.env_verdict == b)).sum()) for b in CLASSES} for a in CLASSES}
+    T = d[test]
+    confusion = {a: {b: int(((T.cls == a) & (T.env == b)).sum()) for b in CLASSES} for a in CLASSES}
     by_group = []
-    for (b, w, c), s in T[T.cls != "normal"].groupby(["bearing", "weight", "cls"]):
-        by_group.append({"bearing": b, "weight": w, "cls": c, "n": int(len(s)),
-                         "env_detected": round(float((s.env_verdict != "normal").mean()), 3),
-                         "env_type_correct": round(float((s.env_verdict == c).mean()), 3),
-                         "ent_detected": round(float((s.ent_verdict == "fault").mean()), 3)})
+    for (b, w, c), s_ in T[T.cls != "normal"].groupby(["bearing", "weight", "cls"]):
+        by_group.append({"bearing": b, "weight": w, "cls": c, "n": int(len(s_)),
+                         "env_detected": round(float((s_.env != "normal").mean()), 3),
+                         "env_type_correct": round(float((s_.env == c).mean()), 3),
+                         "ent_detected": round(float((s_.ent == "fault").mean()), 3)})
+    common = os.path.commonpath(list(d.path))
+    fz = lambda v: None if not np.isfinite(v) else round(float(v), 2)
+    return {"label": label, "masked": masked, "files": {c: int((d.cls == c).sum()) for c in CLASSES},
+            "envelope_choice": env_choice, "entropy_choice": ent_choice, "test": rates(T), "tune": rates(d[tune]),
+            "confusion_test": confusion, "by_group_test": by_group,
+            "files_detail": [{"file": os.path.relpath(r.path, common).replace("\\", "/"), "cls": r.cls, "bearing": r.bearing,
+                              "weight": r.weight, "fr": round(r.fr, 2), "split": r.split, "env": r.env, "ent": r.ent,
+                              "z": {t: fz(getattr(r, f"z_{t}")) for t in CLASS_LINE}, "entZ": fz(r.entZ)}
+                             for r in d.itertuples()]}
 
-    summary = {
-        "generated": time.strftime("%Y-%m-%d %H:%M"), "script": script_name,
-        "files": {c: int((df.cls == c).sum()) for c in CLASSES},
-        "settings": {"fs": FS, "bands": BANDS, "fault_factors": FAULT_FACTORS, "z_clear": Z_CLEAR,
-                     "k_neighbours": K_NEIGHBOURS, "entropy_rate": M.ANALYSIS_FS,
-                     "columns": {str(k): v for k, v in ACC_COLS.items()}},
-        "envelope_choice": env_choice, "entropy_choice": ent_choice,
-        "test": rates(T), "tune": rates(df[tune]), "confusion_test": confusion, "by_group_test": by_group,
-        "files_detail": [{"file": os.path.relpath(r.path, os.path.commonpath(list(df.path))).replace("\\", "/"),
-                          "cls": r.cls, "bearing": r.bearing, "weight": r.weight, "fr": round(r.fr, 2),
-                          "split": r.split, "env": r.env_verdict, "ent": r.ent_verdict,
-                          "z": {t: (None if not np.isfinite(getattr(r, f"z_{t}")) else round(float(getattr(r, f"z_{t}")), 2)) for t in CLASS_LINE},
-                          "entZ": None if not np.isfinite(r.ent_z) else round(float(r.ent_z), 2)}
-                         for r in df.itertuples()],
-    }
+
+SCENARIOS = [("clean_masked", "0g only (no imbalance weight), shaft harmonics masked", True, True),
+             ("clean_unmasked", "0g only (no imbalance weight), all fault lines", True, False),
+             ("all_masked", "all weights (0g-35g), shaft harmonics masked", False, True),
+             ("all_unmasked", "all weights (0g-35g), all fault lines", False, False)]
+
+
+def evaluate(df, script_name):
+    df = df[(df.get("error", "").fillna("") == "") & df.fr.notna()].copy()
+    if "fv" not in df.columns or (df.fv.fillna(0) < FEATURE_VERSION).any():
+        raise SystemExit("The saved features are from an older version of this script. Run it again with --root "
+                         "(without --evaluate-only) so the files are processed again.")
+    df = df.reset_index(drop=True)
+    n_norm = (df.cls == "normal").sum()
+    if n_norm < 4:
+        raise SystemExit(f"Only {n_norm} normal files: need at least 4 (better all ~49) to build the healthy range.")
+    df["split"] = df.path.map(split_of)
+    df = add_masked_evidence(df)
+    feat_cols = [c for c in df.columns if c[0] in "cm" and c[1].isdigit() and "_" in c]
+    Z = zscores(df, feat_cols)                                   # healthy range = speed-matched normal files (all weights share it)
+
+    blocks = {}
+    for key, label, clean, masked in SCENARIOS:
+        sub = df[df.weight.isin(["0g", "-"])] if clean else df
+        blocks[key] = evaluate_block(sub, Z, masked, label)
+    default = "clean_masked"
+    summary = {"generated": time.strftime("%Y-%m-%d %H:%M"), "script": script_name,
+               "files": {c: int((df.cls == c).sum()) for c in CLASSES},
+               "settings": {"fs": FS, "bands": BANDS, "fault_factors": FAULT_FACTORS, "z_clear": Z_CLEAR,
+                            "k_neighbours": K_NEIGHBOURS, "entropy_rate": M.ANALYSIS_FS, "mask_hz": MASK_HZ,
+                            "columns": {str(k): v for k, v in ACC_COLS.items()}},
+               "separability": separability(), "scenarios": blocks, "default": default,
+               **{k: v for k, v in blocks[default].items() if k != "files"}}
     os.makedirs(RESULTS, exist_ok=True)
     with open(os.path.join(RESULTS, "mafaulda_summary.json"), "w") as fh:
         json.dump(summary, fh, indent=1)
@@ -317,14 +402,20 @@ def evaluate(df, script_name):
         with open(DASH_OUT, "w") as fh:
             json.dump(summary, fh, separators=(",", ":"))
 
-    # ---- print a short report
-    print("\n=== MaFaulDa result (TEST half: files not used to choose the settings) ===")
-    for t, ch in env_choice.items():
-        print(f"  envelope {t:10s}: {ch['sensor']:13s} band {ch['band'][0]}-{ch['band'][1]} Hz, line {ch['line']}")
-    print(f"  entropy          : {ent_choice['sensor']}, {ent_choice['name']}")
-    print(f"  {'class':11s} {'n':>4s}  {'env correct':>11s}  {'env type ok':>11s}  {'entropy ok':>10s}")
-    for c, v in summary["test"].items():
-        print(f"  {c:11s} {v['n']:4d}  {v['env_correct']:11.0%}  {v['env_type_correct']:11.0%}  {v['ent_correct']:10.0%}")
+    print("\nFault lines that sit on a shaft harmonic (cannot be told apart from shaft vibration):")
+    for f, ls in summary["separability"].items():
+        print(f"  {f:5s}: " + ", ".join(f"{l['name']} {l['ratio']}x fr{' (MASKED)' if l['masked'] else ''}" for l in ls))
+    for key, b in blocks.items():
+        print(f"\n=== {b['label']}  -  TEST half ===")
+        for t, ch in b["envelope_choice"].items():
+            print(f"  envelope {t:10s}: " + (f"{ch['sensor']:13s} band {ch['band'][0]}-{ch['band'][1]} Hz" if ch
+                                             else "not possible (every line sits on a shaft harmonic)"))
+        print(f"  entropy          : {b['entropy_choice']['sensor']}, {b['entropy_choice']['name']}")
+        print(f"  {'class':11s} {'n':>4s}  {'detected ok':>11s}  {'type ok':>8s}  {'type|det':>8s}  {'entropy ok':>10s}")
+        for c, v in b["test"].items():
+            tgd = "-" if v["type_given_detected"] is None else f"{v['type_given_detected']:.0%}"
+            typ = "-" if c == "normal" else (f"{v['env_type_correct']:.0%}" if v["type_possible"] else "n/a")
+            print(f"  {c:11s} {v['n']:4d}  {v['env_correct']:11.0%}  {typ:>8s}  {tgd:>8s}  {v['ent_correct']:10.0%}")
     print(f"\nSaved {os.path.join(RESULTS, 'mafaulda_summary.json')}" + (f" and {DASH_OUT}" if DASH_OUT else ""))
     return summary
 
@@ -417,17 +508,19 @@ def export_views(df, summary, workers, speed=25.0, extra=()):
         g = g.iloc[np.argsort(np.abs(g.fr.to_numpy() - speed))]
         picks += list(g.path[: 2 if cls == "normal" else 1])
     picks += [p for p in extra if p not in picks]
-    det = {f["file"]: f for f in summary["files_detail"]}
+    vb = summary["scenarios"]["clean_unmasked"]          # windows 1-3 draw ALL fault lines, so use the unmasked detectors
+    det = {f["file"]: f for f in vb["files_detail"]}
     common = os.path.commonpath(list(df.path))
     nrm = df[df.cls == "normal"]
-    ent_col = summary["entropy_choice"]["column"]
+    ent_col = vb["entropy_choice"]["column"]
     jobs = []
     for p in picks:
         row = df[df.path == p].iloc[0]
         fd = det.get(os.path.relpath(p, common).replace("\\", "/"), {})
         zs = fd.get("z", {}) or {}
-        found = max(CLASS_LINE, key=lambda c: (zs.get(c) if zs.get(c) is not None else -1e9))
-        ch = summary["envelope_choice"][found]
+        found = max([c for c in CLASS_LINE if vb["envelope_choice"][c]],
+                    key=lambda c: (zs.get(c) if zs.get(c) is not None else -1e9))
+        ch = vb["envelope_choice"][found]
         ref = nrm[nrm.path != p]
         ref = list(ref.path.iloc[np.argsort(np.abs(ref.fr.to_numpy() - row.fr))[:K_NEIGHBOURS]])
         info = {"cls": row.cls, "bearing": row.bearing, "weight": row.weight, "file": os.path.relpath(p, common).replace("\\", "/"),
