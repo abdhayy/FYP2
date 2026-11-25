@@ -5,9 +5,11 @@ import Window1 from "./Window1.jsx";
 import Window2 from "./Window2.jsx";
 import Window3 from "./Window3.jsx";
 
-const CLASSES = ["normal", "cage_fault", "outer_race", "ball_fault"];
-const NAMES = { normal: "Normal", cage_fault: "Cage (FTF)", outer_race: "Outer race (BPFO)", ball_fault: "Ball (BSF)" };
-const COLORS = { normal: "#2ca02c", cage_fault: "#d62728", outer_race: "#ff7f0e", ball_fault: "#9467bd" };
+const CLASSES = ["normal", "imbalance", "cage_fault", "outer_race", "ball_fault", "inner_race"];
+const NAMES = { normal: "Normal", imbalance: "Imbalance only (healthy bearing)", cage_fault: "Cage (FTF)", outer_race: "Outer race (BPFO)",
+  ball_fault: "Ball (BSF)", inner_race: "Inner race (BPFI)" };
+const COLORS = { normal: "#2ca02c", imbalance: "#17becf", cage_fault: "#d62728", outer_race: "#ff7f0e", ball_fault: "#9467bd", inner_race: "#8c564b" };
+const FOLDER = { cage_fault: "cage_fault", outer_race: "outer_race", ball_fault: "ball_fault" };
 const pct = (v) => (v === undefined || v === null ? "–" : `${Math.round(v * 100)} %`);
 
 // Tab with the results of mafaulda_analysis.py (public MaFaulDa dataset, UFRJ).
@@ -16,19 +18,29 @@ export default function MaFaulda() {
   const [missing, setMissing] = useState(false);
   const [zKey, setZKey] = useState("cage_fault");
   const [sc, setSc] = useState(null);
+  const [lab, setLab] = useState("folder");
+  const [ts, setTs] = useState("all");
+  const [mk, setMk] = useState("masked");
 
   useEffect(() => {
     fetch("./data/mafaulda.json")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => { setD(j); setSc(j.default || null); })
+      .then((j) => {
+        setD(j);
+        if (j.default && j.default.includes("|")) {
+          const [a, b, c] = j.default.split("|");
+          setLab(a); setTs(b); setMk(c);
+        } else setSc(j.default || null);
+      })
       .catch(() => setMissing(true));
   }, []);
 
-  const B = d && d.scenarios && sc ? d.scenarios[sc] : d;
+  const key = d && d.default && d.default.includes("|") ? `${lab}|${ts}|${mk}` : sc;
+  const B = d && d.scenarios && key && d.scenarios[key] ? d.scenarios[key] : d;
   const scatter = useMemo(() => {
     if (!B) return {};
     const out = {};
-    for (const c of CLASSES) out[c] = B.files_detail.filter((f) => f.cls === c && f.split === "test" && f.z[zKey] !== null).map((f) => ({ fr: f.fr, z: f.z[zKey], file: f.file }));
+    for (const c of CLASSES) out[c] = B.files_detail.filter((f) => f.cls === c && f.split === "test" && f.z[zKey] !== null && f.z[zKey] !== undefined).map((f) => ({ fr: f.fr, z: f.z[zKey], file: f.file }));
     return out;
   }, [B, zKey]);
 
@@ -53,22 +65,32 @@ export default function MaFaulda() {
           MaFaulDa — the FYP method tested on a public dataset (UFRJ Machinery Fault Database, 50 kHz, 8-ball bearings)
         </div>
         <div className="sub">
-          {Object.entries(d.files).map(([c, n]) => `${NAMES[c]}: ${n}`).join(" · ")} files · healthy range from the {d.settings.k_neighbours} normal files with the
-          closest shaft speed · settings chosen on the <b>tune</b> half, results below on the <b>test</b> half · exported {d.generated}
+          {Object.entries(d.files).map(([c, n]) => `${NAMES[c]}: ${n}`).join(" · ")} files · healthy range from the {d.settings.k_neighbours} reference files with the closest shaft speed (normal or same-mass imbalance) · settings chosen on the <b>tune</b> half, results below on the <b>test</b> half · exported {d.generated}
         </div>
       </div>
 
-      {d.scenarios && (
+      {d.scenarios && d.test_sets && (
         <div className="panel">
-          <div className="controls" style={{ justifyContent: "center" }}>
+          <div className="controls" style={{ justifyContent: "center", gap: 14 }}>
+            <b>Fault labels:</b>
+            <button className={lab === "folder" ? "tab on" : "tab"} onClick={() => setLab("folder")}>folder names</button>
+            <button className={lab === "website" ? "tab on" : "tab"} onClick={() => setLab("website")}>dataset web page</button>
             <b>Test set:</b>
-            {Object.entries(d.scenarios).map(([k, v]) => (
-              <button key={k} className={sc === k ? "tab on" : "tab"} onClick={() => setSc(k)}>{v.label}</button>
+            {Object.entries(d.test_sets).map(([k, v]) => (
+              <button key={k} className={ts === k ? "tab on" : "tab"} onClick={() => setTs(k)} title={v}>{k === "0g" ? "0 g" : k === "weighted" ? "6/20/35 g" : "all"}</button>
             ))}
+            <b>Shaft harmonics:</b>
+            <button className={mk === "masked" ? "tab on" : "tab"} onClick={() => setMk("masked")}>masked</button>
+            <button className={mk === "unmasked" ? "tab on" : "tab"} onClick={() => setMk("unmasked")}>kept</button>
           </div>
-          <p className="muted small" style={{ textAlign: "center", margin: "6px 0 0" }}>
-            <b>0g only</b> = the fair test (normal files have no imbalance weight either). <b>All weights</b> adds 6g–35g files, where part of the
-            "evidence" is the imbalance, not the bearing. <b>Masked</b> = fault lines within ±{d.settings.mask_hz} Hz of a shaft harmonic are ignored.
+          <p className="small" style={{ textAlign: "center", margin: "8px 0 0" }}><b>{B.label}</b>{d.scenarios[key] ? "" : " — this combination has no data"}</p>
+          <p className="muted small" style={{ textAlign: "center", margin: "4px 0 0" }}>
+            {lab === "website"
+              ? "Web-page reading: folder cage_fault = outer race, outer_race = ball, ball_fault = inner race (the file counts on the page match in this order)."
+              : "Folder reading: the fault is what the folder name says (cage / outer race / ball)."}{" "}
+            Healthy reference: 0 g files → normal files; 6/20/35 g files → imbalance files with the same mass
+            {d.weighted_reference_ok ? "" : <b style={{ color: RED }}> (imbalance folder not found — normal files used instead)</b>}.
+            Masked = fault lines within ±{d.settings.mask_hz} Hz of a shaft harmonic are ignored.
           </p>
         </div>
       )}
@@ -90,14 +112,14 @@ export default function MaFaulda() {
                     <td style={{ color: COLORS[c], fontWeight: 700 }}>{NAMES[c]}</td>
                     <td>{v.n}</td>
                     <td><Bar v={v.env_correct} /></td>
-                    <td>{c === "normal" ? "–" : v.type_possible === false ? <span className="muted small">not possible — all lines on shaft harmonics</span> : v.type_given_detected === null || v.type_given_detected === undefined ? <Bar v={v.env_type_correct} /> : <Bar v={v.type_given_detected} />}</td>
+                    <td>{c === "normal" || c === "imbalance" ? "–" : v.type_possible === false ? <span className="muted small">not possible — all lines on shaft harmonics</span> : v.type_given_detected === null || v.type_given_detected === undefined ? <Bar v={v.env_type_correct} /> : <Bar v={v.type_given_detected} />}</td>
                     <td><Bar v={v.ent_correct} /></td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          <p className="muted small">For normal files "correct" means no false alarm. Rule: a fault is declared when its z-score against the healthy range is ≥ {d.settings.z_clear} (entropy: |z| ≥ {d.settings.z_clear}).</p>
+          <p className="muted small">For healthy bearings (normal, imbalance only) "correct" means no false alarm. Rule: a fault is declared when its z-score against the healthy range is ≥ {d.settings.z_clear} (entropy: |z| ≥ {d.settings.z_clear}).</p>
         </div>
 
         <div className="panel">
@@ -131,16 +153,19 @@ export default function MaFaulda() {
 
           <div className="panel-title bold" style={{ marginTop: 12 }}>Confusion matrix — envelope method, test half</div>
           <table className="tbl wide">
-            <thead><tr><th>true ↓ / found →</th>{CLASSES.map((c) => <th key={c}>{NAMES[c]}</th>)}</tr></thead>
+            <thead><tr><th>true ↓ / found →</th>{(B.found_classes || CLASSES).map((c) => <th key={c}>{c === "normal" ? "No fault" : NAMES[c]}</th>)}</tr></thead>
             <tbody>
-              {CLASSES.map((a) => (
+              {(B.classes || CLASSES).map((a) => (
                 <tr key={a}>
                   <td style={{ color: COLORS[a], fontWeight: 700 }}>{NAMES[a]}</td>
-                  {CLASSES.map((b) => (
-                    <td key={b} style={{ fontWeight: a === b ? 700 : 400, background: a === b ? "#eaf6ea" : B.confusion_test[a][b] ? "#fdeaea" : undefined }}>
+                  {(B.found_classes || CLASSES).map((b) => {
+                    const ok = a === b || ((a === "normal" || a === "imbalance") && b === "normal");
+                    return (
+                    <td key={b} style={{ fontWeight: ok ? 700 : 400, background: ok ? "#eaf6ea" : B.confusion_test[a][b] ? "#fdeaea" : undefined }}>
                       {B.confusion_test[a][b]}
                     </td>
-                  ))}
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -173,12 +198,13 @@ export default function MaFaulda() {
       <div className="panel">
         <div className="panel-title bold">By bearing and imbalance weight (test half)</div>
         <table className="tbl wide">
-          <thead><tr><th>Bearing</th><th>Weight</th><th>Fault</th><th>Files</th><th>Envelope detected</th><th>Right type</th><th>Entropy detected</th></tr></thead>
+          <thead><tr><th>Bearing</th><th>Weight</th><th>Fault</th><th>Folder</th><th>Reference</th><th>Files</th><th>Envelope detected</th><th>Right type</th><th>Entropy detected</th></tr></thead>
           <tbody>
             {B.by_group_test.map((g, i) => (
               <tr key={i}>
                 <td>{g.bearing}</td><td>{g.weight}</td>
                 <td style={{ color: COLORS[g.cls], fontWeight: 600 }}>{NAMES[g.cls]}</td>
+                <td className="muted">{g.folder}</td><td className="muted">{g.reference}</td>
                 <td>{g.n}</td><td>{pct(g.env_detected)}</td><td>{pct(g.env_type_correct)}</td><td>{pct(g.ent_detected)}</td>
               </tr>
             ))}
@@ -209,7 +235,7 @@ function Bar({ v }) {
 
 // Which fault lines coincide with a shaft harmonic for the MaFaulDa bearing (BPFO = 2.998 x fr, BPFI = 5.002 x fr ...).
 function Separability({ sep }) {
-  const nm = { FTF: "cage_fault", BSF: "ball_fault", BPFO: "outer_race", BPFI: null };
+  const nm = { FTF: "cage_fault", BSF: "ball_fault", BPFO: "outer_race", BPFI: "inner_race" };
   return (
     <div className="panel">
       <div className="panel-title bold">Can each fault be told apart from shaft vibration? (fault lines vs shaft harmonics k × fr, at 25 Hz)</div>
@@ -294,7 +320,8 @@ function FileViewer() {
       ) : (
         <>
           <p className="muted small" style={{ textAlign: "center", margin: "0 0 8px" }}>
-            True class: <b style={{ color: COLORS[mf.cls] }}>{NAMES[mf.cls]}</b> · shaft {fmt(mf.fr, 2)} Hz · envelope on {mf.envSensor},{" "}
+            Folder: <b style={{ color: COLORS[mf.cls] }}>{NAMES[mf.cls]}</b>
+            {mf.website && mf.website !== mf.cls ? <> (web page: <b style={{ color: COLORS[mf.website] }}>{NAMES[mf.website]}</b>)</> : null} · shaft {fmt(mf.fr, 2)} Hz · envelope on {mf.envSensor},{" "}
             {view.s.band[0]}–{view.s.band[1]} Hz (the band of the {NAMES[mf.detector]} detector) · entropy on {mf.entSensor} · healthy reference:{" "}
             {view.s.entropy.source}, threshold {fmt(view.s.faultDb, 1)} dB · {mf.split} half
           </p>
