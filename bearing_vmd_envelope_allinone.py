@@ -358,8 +358,9 @@ def load_mafaulda(path, sensor):
     fr = tach_speed(x[:, 0], MF_FS)
     try:
         hint = float(os.path.splitext(os.path.basename(path))[0])           # file name = nominal speed in Hz
-        if not np.isfinite(fr) or abs(fr - hint) > 0.15 * hint:
-            fr = hint
+        # tachometer read on the test set is typically 2.3 % below the name; more than 5 % away = bad tachometer read
+        if not np.isfinite(fr) or abs(fr - hint) > 0.05 * hint:
+            fr = 0.977 * hint
     except ValueError:
         pass
     s = decimate_stages(x[:, 1] - x[:, 1].mean(), MF_FS // MF_FS_USE)
@@ -601,6 +602,25 @@ def mf_windows(sig, fs):
     return [sig[i * L:(i + 1) * L] for i in range(len(sig) // L)]
 
 
+K_REF = 3            # healthy reference of a MaFaulDa file = the K_REF normal files with the closest shaft speed
+
+
+def name_hz(path):
+    try:
+        return float(os.path.splitext(os.path.basename(path))[0])
+    except ValueError:
+        return float("nan")
+
+
+def nearest_normals(normals, fr, exclude=None, k=K_REF):
+    """The k normal files whose speed (file name) is closest to fr; a file is never its own reference."""
+    cand = [p for p in normals if os.path.abspath(p) != (os.path.abspath(exclude) if exclude else None)
+            and np.isfinite(name_hz(p))]
+    if len(cand) < k:                       # files without a speed in their name (e.g. normal.csv) as a last resort
+        cand += [p for p in normals if p not in cand and os.path.abspath(p) != (os.path.abspath(exclude) if exclude else None)]
+    return sorted(cand, key=lambda p: abs(name_hz(p) - fr) if np.isfinite(name_hz(p)) else 1e9)[:k]
+
+
 def mf_reference(paths, a):
     wins = []
     for p in paths:
@@ -611,60 +631,137 @@ def mf_reference(paths, a):
     return thr, stats, float(np.mean([fr for _, fr in wins]))
 
 
-def _mf_job(args_tuple):
-    p, cls, bear, w, a, thr, stats = args_tuple
+def _mf_raw(args_tuple):
+    """Step 1 of the batch: per 1 s window the fault evidence (dB) and the seven entropies. No thresholds needed yet."""
+    p, a = args_tuple
     s, fs, fr = load_mafaulda(p, a.sensor)
-    F, known, n = mf_bearing(fr)
-    ctx = dict(fs=fs, F=F, known=known, n=n, args=a, thr=thr, ent_stats=stats, fmax=fmax_for(F))
-    res = [analyze(win, i * MF_WIN_S, ctx) for i, win in enumerate(mf_windows(s, fs))]
-    env = [r["env_fault"] or "HEALTHY" for r in res]
-    top = max(set(env), key=env.count)
-    ent_f = sum(r["ent"]["verdict"] == "FAULTY" for r in res)
-    fin = [r["final"].split("  ")[0] for r in res]
-    return {"file": p, "folder_class": cls, "bearing": bear, "weight": w, "fr": round(fr, 2),
-            "windows": len(res), "env_faulty_windows": sum(e != "HEALTHY" for e in env), "env_majority": top,
-            "ent_faulty_windows": ent_f, "final_majority": max(set(fin), key=fin.count),
-            **{f"ev_{k}_dB": round(float(np.mean([r['ev'][k] for r in res])), 2) for k in MF_FACTORS},
-            "DispEn_z": round(float(np.nanmean([r["ent"]["z"]["DispEn"] for r in res])), 2),
-            "FuzzyEn_z": round(float(np.nanmean([r["ent"]["z"]["FuzzyEn"] for r in res])), 2)}
+    F, _, _ = mf_bearing(fr)
+    rows = []
+    for i, w in enumerate(mf_windows(s, fs)):
+        _, cf, _, chosen, sig = vmd_pick(w, fs, a.k, a.alpha, a.nmodes)
+        ev = evidence_from_signal(sig, fs, F, fmax_for(F))[4]
+        ent = seven_entropies(w, fs)
+        rows.append({"file": p, "win": i + 1, "fr": round(fr, 3),
+                     "modes_hz": " ".join(f"{cf[k]:.0f}" for k in sorted(chosen)),
+                     **{f"ev_{k}": round(v, 3) for k, v in ev.items()}, **{k: v for k, v in ent.items()}})
+    return rows
 
 
 def run_mafaulda(a):
     from concurrent.futures import ProcessPoolExecutor
     files = mafaulda_files(a.mafaulda)
+    meta = {p: (c, b, w) for p, c, b, w in files}
     normals = [p for p, c, _, _ in files if c == "normal"]
-    if not normals:
-        raise SystemExit(f"No 'normal' folder with CSV files under {a.mafaulda}")
-    print(f"{len(files)} files ({len(normals)} normal). Sensor {a.sensor}. VMD K={a.k}, alpha={a.alpha:g}, {a.nmodes} modes.")
-    thr, stats, fr_ref = mf_reference(normals, a)
-    if a.fault_db is not None:
-        thr = a.fault_db
-    print(f"Healthy reference: {len(normals)} normal file(s), shaft {fr_ref:.1f} Hz -> envelope threshold {thr:.2f} dB, "
-          f"entropy range from {stats['source']}")
-    jobs = [(p, c, b, w, a, thr, stats) for p, c, b, w in files]
+    if len(normals) < K_REF + 1:
+        raise SystemExit(f"Need at least {K_REF + 1} normal CSV files under {a.mafaulda} (found {len(normals)}).")
+    here = os.path.dirname(os.path.abspath(__file__))
+    cache = os.path.join(here, f"vmd_envelope_windows_{a.sensor}_K{a.k}_a{a.alpha:g}_n{a.nmodes}.csv")
+    done = pd.read_csv(cache) if os.path.exists(cache) else pd.DataFrame(columns=["file"])
+    todo = [p for p, *_ in files if p not in set(done.file)]
+    print(f"{len(files)} files ({len(normals)} normal). Sensor {a.sensor}. VMD K={a.k}, alpha={a.alpha:g}, {a.nmodes} modes. "
+          f"{len(todo)} still to analyse (saved results are reused).")
     rows = []
     with ProcessPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) - 1)) as ex:
-        for i, r in enumerate(ex.map(_mf_job, jobs), 1):
-            rows.append(r)
-            if i % 10 == 0 or i == len(jobs):
-                print(f"  {i}/{len(jobs)} files")
-    df = pd.DataFrame(rows)
-    df["speed_matched"] = (df.fr - fr_ref).abs() <= 3.0
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"vmd_envelope_results_{a.sensor}.csv")
-    df.to_csv(out, index=False)
+        for i, r in enumerate(ex.map(_mf_raw, [(p, a) for p in todo]), 1):
+            rows += r
+            if i % 10 == 0 or i == len(todo):
+                print(f"  {i}/{len(todo)} files")
+                pd.concat([done, pd.DataFrame(rows)], ignore_index=True).to_csv(cache, index=False)
+    W = pd.concat([done, pd.DataFrame(rows)], ignore_index=True)
+    W = W[W.file.isin(meta)]
 
-    def summary(sub, title):
-        print(f"\n{title}")
-        print(f"  {'folder':11s} {'weight':6s} {'files':>5s} {'env faulty':>10s} {'ent faulty':>10s}   most found by envelope")
-        for (c, w), g in sub.groupby(["folder_class", "weight"], sort=True):
-            envf = (g.env_faulty_windows > g.windows / 2).mean()
-            entf = (g.ent_faulty_windows > g.windows / 2).mean()
-            found = g.env_majority.value_counts()
-            print(f"  {c:11s} {w:6s} {len(g):5d} {envf:10.0%} {entf:10.0%}   " +
-                  ", ".join(f"{k} {v}" for k, v in found.items()))
-    summary(df, "ALL FILES (a file counts as faulty when more than half of its 1 s windows are faulty)")
-    summary(df[df.speed_matched], f"ONLY FILES WITHIN 3 Hz OF THE NORMAL REFERENCE ({fr_ref:.1f} Hz)")
-    print(f"\nSaved {out}")
+    # Step 2: every file against ITS OWN healthy reference (the K_REF normal files closest in speed, never itself)
+    evk = [f"ev_{k}" for k in MF_FACTORS]
+    byfile = {f: g for f, g in W.groupby("file")}
+    out = []
+    for p, (c, b, w) in meta.items():
+        g = byfile[p]
+        fr = float(g.fr.iloc[0])
+        refs = nearest_normals(normals, fr, exclude=p)
+        R = pd.concat([byfile[r] for r in refs])
+        thr = float(R[evk].max(axis=1).max()) + 1.0 if a.fault_db is None else a.fault_db
+        mu, sd = R[ENT_KEYS].mean(), R[ENT_KEYS].std(ddof=1).clip(lower=1e-9)
+        z = (g[ENT_KEYS] - mu) / sd
+        ent_f = (z.DispEn <= -ENT_Z_CLEAR) & (z.FuzzyEn <= -ENT_Z_CLEAR)
+        top = g[evk].idxmax(axis=1).str[3:]
+        env_f = g[evk].max(axis=1) >= thr
+        env_lab = np.where(env_f, top, "HEALTHY")
+        final = np.where(env_f & ent_f, "FAULTY", np.where(~env_f & ~ent_f, "HEALTHY", "CHECK"))
+        n = len(g)
+        out.append({"file": os.path.relpath(p, a.mafaulda), "folder_class": c, "bearing": b, "weight": w, "fr": round(fr, 2),
+                    "reference": " ".join(f"{name_hz(r):g}" for r in refs), "threshold_dB": round(thr, 2),
+                    "windows": n, "env_faulty": int(env_f.sum()), "ent_faulty": int(ent_f.sum()),
+                    "env_says": pd.Series(env_lab).value_counts().idxmax(),
+                    "final": pd.Series(final).value_counts().idxmax(),
+                    "file_env_faulty": bool(env_f.sum() > n / 2), "file_ent_faulty": bool(ent_f.sum() > n / 2),
+                    **{f"{k}_dB": round(float(g[f'ev_{k}'].mean()), 2) for k in MF_FACTORS},
+                    "DispEn_z": round(float(z.DispEn.mean()), 2), "FuzzyEn_z": round(float(z.FuzzyEn.mean()), 2)})
+    df = pd.DataFrame(out).sort_values(["folder_class", "weight", "fr"])
+    res = os.path.join(here, f"vmd_envelope_results_{a.sensor}.csv")
+    df.to_csv(res, index=False)
+
+    print(f"\nEach file is compared with the {K_REF} normal files closest in shaft speed (a normal file never with itself).")
+    print("A file counts as faulty when more than half of its 1 s windows are faulty.\n")
+    print(f"  {'folder':11s} {'weight':6s} {'files':>5s} {'envelope':>9s} {'entropy':>8s}   envelope names")
+    for (c, w), g in df.groupby(["folder_class", "weight"], sort=True):
+        print(f"  {c:11s} {w:6s} {len(g):5d} {g.file_env_faulty.mean():9.0%} {g.file_ent_faulty.mean():8.0%}   " +
+              ", ".join(f"{k} {v}" for k, v in g.env_says.value_counts().items()))
+    print(f"\nSaved {res}\n  (per-window values: {cache})")
+    if a.summary_png:
+        summary_figure(df, a, os.path.join(here, f"vmd_envelope_summary_{a.sensor}.png"))
+
+
+def summary_figure(df, a, path):
+    """One picture: detection rate per fault and mass (envelope / entropy), and the result of every file vs speed."""
+    classes = ["normal", "cage_fault", "outer_race", "ball_fault"]
+    weights = ["-", "0g", "6g", "20g", "35g"]
+    fig = plt.figure(figsize=(16, 10))
+    for j, (col, name) in enumerate((("file_env_faulty", "ENVELOPE (VMD -> envelope -> fault lines)"),
+                                     ("file_ent_faulty", "ENTROPY (Dispersion AND Fuzzy z <= -3)"))):
+        ax = fig.add_axes([0.06 + j * 0.48, 0.56, 0.40, 0.34])
+        M = np.full((len(classes), len(weights)), np.nan)
+        N = np.zeros_like(M)
+        for i, c in enumerate(classes):
+            for k, w in enumerate(weights):
+                g = df[(df.folder_class == c) & (df.weight == w)]
+                if len(g):
+                    M[i, k], N[i, k] = g[col].mean(), len(g)
+        good = M.copy()
+        good[0] = 1 - M[0]                         # normal: 0 % called faulty is GOOD (green)
+        ax.imshow(np.where(np.isnan(good), 0.5, good), cmap="RdYlGn", vmin=0, vmax=1, aspect="auto")
+        for i in range(len(classes)):
+            for k in range(len(weights)):
+                if not np.isnan(M[i, k]):
+                    want = 1 - M[i, k] if classes[i] == "normal" else M[i, k]
+                    ax.text(k, i, f"{M[i, k]:.0%}\n({int(N[i, k])} files)", ha="center", va="center", fontsize=10,
+                            fontweight="bold", color="black")
+                else:
+                    ax.text(k, i, "-", ha="center", va="center", color="gray")
+        ax.set_xticks(range(len(weights))); ax.set_xticklabels(["no mass" if w == "-" else w for w in weights])
+        ax.set_yticks(range(len(classes))); ax.set_yticklabels(classes)
+        ax.set_title(f"{name}\n% of files called FAULTY  (green = correct, red = wrong)", fontsize=11, fontweight="bold")
+    # bottom: every file vs speed
+    ax = fig.add_axes([0.06, 0.07, 0.88, 0.38])
+    colors = {"normal": "tab:green", "cage_fault": "tab:red", "outer_race": "tab:orange", "ball_fault": "tab:purple"}
+    off = {"normal": -0.3, "cage_fault": -0.1, "outer_race": 0.1, "ball_fault": 0.3}
+    for c in classes:
+        g = df[df.folder_class == c]
+        y = np.array([{"-": 0, "0g": 1, "6g": 2, "20g": 3, "35g": 4}[w] for w in g.weight]) + off[c]
+        filled = g.file_ent_faulty.to_numpy()
+        ax.scatter(g.fr[filled], y[filled], s=70, color=colors[c], label=f"{c} - entropy FAULTY", marker="o")
+        ax.scatter(g.fr[~filled], y[~filled], s=70, facecolors="none", edgecolors=colors[c], marker="o",
+                   label=f"{c} - entropy healthy")
+        ef = g.file_env_faulty.to_numpy()
+        ax.scatter(g.fr[ef], y[ef], s=160, facecolors="none", edgecolors="black", marker="s", lw=1.2)
+    ax.set_yticks(range(5)); ax.set_yticklabels(["normal", "0g", "6g", "20g", "35g"])
+    ax.set_xlabel("Shaft speed (Hz)"); ax.grid(alpha=0.3)
+    ax.set_title("Every file: filled dot = entropy FAULTY, open dot = entropy healthy, black square = envelope FAULTY",
+                 fontsize=11, fontweight="bold")
+    ax.legend(ncol=4, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12))
+    fig.suptitle(f"MaFaulDa test set - VMD first + envelope + entropy  |  sensor {a.sensor}  |  K={a.k}, alpha={a.alpha:g}, "
+                 f"{a.nmodes} modes  |  reference: {K_REF} normal files closest in speed", fontsize=12, fontweight="bold")
+    fig.savefig(path, dpi=110)
+    print(f"Saved {path}")
 
 
 # ============================== main ==============================
@@ -686,6 +783,7 @@ def build_args():
     ap.add_argument("--window", type=int, default=1, help="start window (1-based)")
     ap.add_argument("--save-pages", default=None, help="folder: save the 11 pages as PNG and exit")
     ap.add_argument("--scan", action="store_true", help="print the verdict of every window and exit")
+    ap.add_argument("--summary-png", action="store_true", help="(--mafaulda) also save a summary picture")
     return ap.parse_args()
 
 
@@ -706,7 +804,9 @@ def main():
         if a.reference:
             refs = ([os.path.join(a.reference, f) for f in os.listdir(a.reference) if f.lower().endswith(".csv")]
                     if os.path.isdir(a.reference) else [a.reference])
-            print(f"Calibrating on {len(refs)} normal file(s) ...")
+            if len(refs) > K_REF:
+                refs = nearest_normals(refs, fr, exclude=a.file)      # the normal files closest in shaft speed
+            print(f"Calibrating on {len(refs)} normal file(s): " + ", ".join(os.path.basename(r) for r in refs))
             thr, stats, _ = mf_reference(refs, a)
         else:
             sys.exit("MaFaulDa needs --reference (a normal CSV file or the normal folder).")

@@ -1,121 +1,169 @@
-file,folder_class,bearing,weight,fr,windows,env_faulty_windows,env_majority,ent_faulty_windows,final_majority,ev_FTF_dB,ev_BSF_dB,ev_BPFO_dB,ev_BPFI_dB,DispEn_z,FuzzyEn_z,speed_matched
-test/underhang/underhang/outer_race/35g/13.1072.csv,outer_race,underhang,35g,12.87,5,0,HEALTHY,0,HEALTHY,3.27,3.43,3.97,4.56,3.36,4.6,False
-test/underhang/underhang/outer_race/35g/14.7456.csv,outer_race,underhang,35g,14.34,5,0,HEALTHY,0,HEALTHY,2.92,3.42,5.43,6.28,3.64,6.2,False
-test/underhang/underhang/outer_race/35g/24.3712.csv,outer_race,underhang,35g,23.78,5,4,BPFI,5,FAULTY - BPFI,7.64,9.88,15.72,20.15,-32.49,-18.6,True
-test/underhang/underhang/outer_race/35g/25.8048.csv,outer_race,underhang,35g,25.14,5,4,BPFI,5,FAULTY - BPFI,7.37,13.21,13.87,16.41,-33.4,-18.37,True
-test/underhang/underhang/outer_race/35g/26.2144.csv,outer_race,underhang,35g,25.56,5,5,BPFI,5,FAULTY - BPFI,9.06,10.9,14.95,19.37,-33.66,-18.08,True
-test/underhang/underhang/outer_race/35g/58.9824.csv,outer_race,underhang,35g,57.47,5,5,BPFO,5,FAULTY - BPFO,1.57,4.19,19.55,19.33,-26.75,-9.64,False
-test/underhang/underhang/outer_race/0g/13.5168.csv,outer_race,underhang,0g,13.26,5,0,HEALTHY,0,HEALTHY,4.68,2.42,9.05,5.68,4.24,7.59,False
-test/underhang/underhang/outer_race/0g/14.7456.csv,outer_race,underhang,0g,14.48,5,1,HEALTHY,0,HEALTHY,3.38,3.04,11.5,6.81,3.71,7.66,False
-test/underhang/underhang/outer_race/0g/23.7568.csv,outer_race,underhang,0g,23.2,5,1,HEALTHY,0,HEALTHY,3.33,3.95,10.29,7.52,-1.32,0.47,True
-test/underhang/underhang/outer_race/0g/25.6.csv,outer_race,underhang,0g,25.04,5,3,BPFO,5,FAULTY - BPFO,3.02,4.07,12.89,8.29,-11.24,-7.18,True
-test/underhang/underhang/outer_race/0g/26.624.csv,outer_race,underhang,0g,25.91,5,0,HEALTHY,5,CHECK,5.22,3.18,8.66,3.14,-14.55,-9.67,True
-test/underhang/underhang/outer_race/0g/49.9712.csv,outer_race,underhang,0g,48.83,5,0,HEALTHY,0,HEALTHY,1.9,3.23,9.7,8.82,0.14,2.92,False
-test/underhang/underhang/outer_race/0g/51.4048.csv,outer_race,underhang,0g,50.25,5,2,HEALTHY,0,HEALTHY,3.23,3.93,11.55,10.88,3.16,6.16,False
-test/underhang/underhang/outer_race/0g/52.224.csv,outer_race,underhang,0g,50.92,5,0,HEALTHY,0,HEALTHY,2.68,3.87,8.48,7.95,0.4,4.84,False
-test/underhang/underhang/outer_race/0g/59.1872.csv,outer_race,underhang,0g,57.8,5,0,HEALTHY,0,HEALTHY,1.37,4.18,4.4,5.17,-3.17,2.85,False
-test/underhang/underhang/outer_race/0g/60.416.csv,outer_race,underhang,0g,59.03,5,0,HEALTHY,0,HEALTHY,3.17,3.43,5.32,6.2,-0.91,4.22,False
-test/underhang/underhang/outer_race/0g/61.2352.csv,outer_race,underhang,0g,59.81,5,0,HEALTHY,0,HEALTHY,2.65,3.85,3.06,4.41,-0.22,4.88,False
-test/underhang/underhang/outer_race/6g/13.5168.csv,outer_race,underhang,6g,13.31,5,0,HEALTHY,0,HEALTHY,2.1,1.03,4.8,4.01,3.02,4.55,False
-test/underhang/underhang/outer_race/6g/14.336.csv,outer_race,underhang,6g,13.95,5,0,HEALTHY,0,HEALTHY,3.73,2.58,4.71,5.34,4.16,7.11,False
-test/underhang/underhang/outer_race/6g/24.1664.csv,outer_race,underhang,6g,23.52,5,5,BPFI,5,FAULTY - BPFI,6.2,6.72,15.97,16.9,-26.17,-14.12,True
-test/underhang/underhang/outer_race/6g/25.3952.csv,outer_race,underhang,6g,24.78,5,3,BPFO,5,FAULTY - BPFO,8.14,8.16,11.71,10.45,-26.91,-15.52,True
-test/underhang/underhang/outer_race/6g/26.8288.csv,outer_race,underhang,6g,26.23,5,3,BPFI,5,CHECK,6.41,8.87,9.75,10.44,-28.04,-15.86,True
-test/underhang/underhang/outer_race/6g/50.5856.csv,outer_race,underhang,6g,49.41,5,1,HEALTHY,5,CHECK,1.87,1.63,8.01,9.05,-20.1,-5.54,False
-test/underhang/underhang/outer_race/6g/51.2.csv,outer_race,underhang,6g,49.95,5,0,HEALTHY,5,CHECK,1.71,1.68,8.9,8.74,-29.12,-6.41,False
-test/underhang/underhang/outer_race/6g/52.224.csv,outer_race,underhang,6g,50.92,5,1,HEALTHY,5,CHECK,2.31,2.09,8.71,9.51,-22.7,-7.13,False
-test/underhang/underhang/outer_race/6g/59.8016.csv,outer_race,underhang,6g,58.34,5,1,HEALTHY,5,CHECK,1.66,3.02,8.73,10.0,-21.38,-12.78,False
-test/underhang/underhang/outer_race/6g/60.6208.csv,outer_race,underhang,6g,59.1,5,3,BPFO,5,FAULTY - BPFO,1.76,4.48,11.17,11.05,-20.78,-12.7,False
-test/underhang/underhang/outer_race/6g/61.6448.csv,outer_race,underhang,6g,60.24,5,3,BPFO,5,CHECK,1.64,2.94,11.7,12.79,-20.48,-12.86,False
-test/underhang/underhang/outer_race/20g/12.9024.csv,outer_race,underhang,20g,12.6,5,0,HEALTHY,0,HEALTHY,3.79,0.63,5.75,4.15,4.07,6.04,False
-test/underhang/underhang/outer_race/20g/13.9264.csv,outer_race,underhang,20g,13.58,5,0,HEALTHY,0,HEALTHY,4.58,3.26,5.59,4.27,3.67,7.42,False
-test/underhang/underhang/outer_race/20g/24.3712.csv,outer_race,underhang,20g,23.88,5,2,HEALTHY,5,CHECK,4.98,4.2,12.23,12.05,-32.84,-18.28,True
-test/underhang/underhang/outer_race/20g/25.8048.csv,outer_race,underhang,20g,25.21,5,4,BPFO,5,FAULTY - BPFI,3.19,9.75,12.54,12.11,-33.02,-18.06,True
-test/underhang/underhang/outer_race/20g/26.624.csv,outer_race,underhang,20g,26.0,5,3,BPFO,5,FAULTY - BPFO,3.9,2.05,12.41,6.69,-32.9,-17.66,True
-test/underhang/underhang/outer_race/20g/50.5856.csv,outer_race,underhang,20g,49.41,5,4,BPFI,5,FAULTY - BPFI,0.87,4.86,16.54,19.32,-23.08,-14.26,False
-test/underhang/underhang/outer_race/20g/51.2.csv,outer_race,underhang,20g,50.0,5,5,BPFO,5,FAULTY - BPFO,2.39,2.09,14.21,11.65,-35.81,-14.67,False
-test/underhang/underhang/outer_race/20g/52.224.csv,outer_race,underhang,20g,50.97,5,4,BPFO,5,FAULTY - BPFO,2.97,3.27,13.76,11.76,-22.75,-13.7,False
-test/underhang/underhang/outer_race/20g/59.392.csv,outer_race,underhang,20g,57.87,5,0,HEALTHY,5,CHECK,3.31,3.44,10.79,7.38,-23.98,-11.25,False
-test/underhang/underhang/outer_race/20g/60.6208.csv,outer_race,underhang,20g,59.1,5,0,HEALTHY,5,CHECK,1.89,3.4,11.12,6.98,-24.07,-10.46,False
-test/underhang/underhang/outer_race/20g/61.44.csv,outer_race,underhang,20g,59.88,5,1,HEALTHY,5,CHECK,3.14,3.56,11.48,7.48,-24.57,-10.12,False
-test/underhang/underhang/ball_fault/35g/13.7216.csv,ball_fault,underhang,35g,13.37,5,0,HEALTHY,0,HEALTHY,5.9,2.65,3.54,4.28,5.2,10.67,False
-test/underhang/underhang/ball_fault/35g/14.7456.csv,ball_fault,underhang,35g,14.35,5,0,HEALTHY,0,HEALTHY,2.93,2.83,4.24,6.74,1.44,8.78,False
-test/underhang/underhang/ball_fault/35g/24.1664.csv,ball_fault,underhang,35g,23.71,5,0,HEALTHY,5,CHECK,1.63,4.66,4.94,6.67,-29.63,-16.89,True
-test/underhang/underhang/ball_fault/35g/25.1904.csv,ball_fault,underhang,35g,24.71,5,0,HEALTHY,5,CHECK,5.02,1.68,5.27,4.44,-28.93,-16.32,True
-test/underhang/underhang/ball_fault/35g/26.2144.csv,ball_fault,underhang,35g,25.64,5,0,HEALTHY,5,CHECK,5.67,3.87,6.62,4.72,-29.07,-16.46,True
-test/underhang/underhang/ball_fault/35g/50.7904.csv,ball_fault,underhang,35g,50.79,5,0,HEALTHY,5,CHECK,2.93,3.16,4.01,6.75,-24.84,-12.96,False
-test/underhang/underhang/ball_fault/0g/13.1072.csv,ball_fault,underhang,0g,12.81,5,0,HEALTHY,0,HEALTHY,3.72,3.25,5.47,4.29,5.71,7.63,False
-test/underhang/underhang/ball_fault/0g/13.9264.csv,ball_fault,underhang,0g,13.55,5,0,HEALTHY,0,HEALTHY,3.71,3.49,5.77,4.32,5.66,9.27,False
-test/underhang/underhang/ball_fault/0g/24.1664.csv,ball_fault,underhang,0g,23.6,5,1,HEALTHY,0,HEALTHY,3.98,5.06,6.83,7.77,4.03,2.88,True
-test/underhang/underhang/ball_fault/0g/25.1904.csv,ball_fault,underhang,0g,24.64,5,0,HEALTHY,0,HEALTHY,3.38,3.86,6.94,6.98,1.24,-1.26,True
-test/underhang/underhang/ball_fault/0g/26.624.csv,ball_fault,underhang,0g,25.97,5,0,HEALTHY,2,HEALTHY,2.73,1.97,5.71,4.45,-3.43,-4.42,True
-test/underhang/underhang/ball_fault/0g/50.5856.csv,ball_fault,underhang,0g,50.59,5,0,HEALTHY,5,CHECK,3.62,3.54,7.56,3.73,-11.12,-8.5,False
-test/underhang/underhang/ball_fault/0g/51.2.csv,ball_fault,underhang,0g,51.2,5,0,HEALTHY,5,CHECK,2.31,4.19,5.54,2.78,-11.81,-9.08,False
-test/underhang/underhang/ball_fault/0g/52.8384.csv,ball_fault,underhang,0g,52.84,5,0,HEALTHY,2,HEALTHY,2.78,2.95,3.05,4.19,-6.13,-1.86,False
-test/underhang/underhang/ball_fault/0g/59.8016.csv,ball_fault,underhang,0g,58.34,5,0,HEALTHY,0,HEALTHY,5.89,5.01,6.39,8.33,0.73,4.17,False
-test/underhang/underhang/ball_fault/0g/60.2112.csv,ball_fault,underhang,0g,58.55,5,0,HEALTHY,0,HEALTHY,6.59,3.33,5.28,8.31,0.77,4.26,False
-test/underhang/underhang/ball_fault/0g/61.2352.csv,ball_fault,underhang,0g,59.74,5,0,HEALTHY,0,HEALTHY,1.12,5.64,6.19,7.06,-0.33,2.32,False
-test/underhang/underhang/ball_fault/6g/13.1072.csv,ball_fault,underhang,6g,12.71,5,0,HEALTHY,0,HEALTHY,3.77,2.31,4.18,3.97,6.13,8.39,False
-test/underhang/underhang/ball_fault/6g/14.336.csv,ball_fault,underhang,6g,13.95,5,0,HEALTHY,0,HEALTHY,4.22,2.42,4.46,5.88,5.57,10.49,False
-test/underhang/underhang/ball_fault/6g/24.3712.csv,ball_fault,underhang,6g,23.82,5,0,HEALTHY,5,CHECK,4.18,3.41,6.09,6.23,-10.61,-7.72,True
-test/underhang/underhang/ball_fault/6g/25.3952.csv,ball_fault,underhang,6g,24.9,5,0,HEALTHY,5,CHECK,3.18,3.14,6.26,4.29,-12.36,-6.98,True
-test/underhang/underhang/ball_fault/6g/26.8288.csv,ball_fault,underhang,6g,26.16,5,0,HEALTHY,5,CHECK,3.85,4.18,6.91,6.11,-17.6,-9.97,True
-test/underhang/underhang/ball_fault/6g/50.176.csv,ball_fault,underhang,6g,50.18,5,0,HEALTHY,5,CHECK,2.29,5.26,3.78,3.22,-22.77,-11.23,False
-test/underhang/underhang/ball_fault/6g/51.4048.csv,ball_fault,underhang,6g,51.4,5,0,HEALTHY,5,CHECK,3.86,3.67,4.38,3.45,-19.6,-12.86,False
-test/underhang/underhang/ball_fault/6g/52.4288.csv,ball_fault,underhang,6g,52.43,5,0,HEALTHY,5,CHECK,1.62,3.33,5.76,3.92,-16.73,-12.51,False
-test/underhang/underhang/ball_fault/6g/59.5968.csv,ball_fault,underhang,6g,67.48,5,0,HEALTHY,5,CHECK,2.88,4.43,6.14,4.26,-19.43,-6.06,False
-test/underhang/underhang/ball_fault/6g/60.2112.csv,ball_fault,underhang,6g,68.92,5,0,HEALTHY,5,CHECK,3.99,5.21,4.41,5.79,-24.01,-5.96,False
-test/underhang/underhang/ball_fault/6g/62.0544.csv,ball_fault,underhang,6g,69.98,5,0,HEALTHY,5,CHECK,3.96,7.07,3.97,3.63,-19.97,-5.33,False
-test/underhang/underhang/ball_fault/20g/13.1072.csv,ball_fault,underhang,20g,12.87,5,0,HEALTHY,0,HEALTHY,3.76,2.16,5.75,2.74,5.87,9.06,False
-test/underhang/underhang/ball_fault/20g/14.1312.csv,ball_fault,underhang,20g,13.84,5,0,HEALTHY,0,HEALTHY,3.26,2.85,3.02,4.02,5.67,10.96,False
-test/underhang/underhang/ball_fault/20g/23.9616.csv,ball_fault,underhang,20g,23.34,5,0,HEALTHY,5,CHECK,2.54,3.22,5.43,4.02,-28.57,-15.87,True
-test/underhang/underhang/ball_fault/20g/25.1904.csv,ball_fault,underhang,20g,24.68,5,0,HEALTHY,5,CHECK,4.03,2.5,5.62,3.76,-25.7,-14.52,True
-test/underhang/underhang/ball_fault/20g/27.2384.csv,ball_fault,underhang,20g,26.53,5,0,HEALTHY,5,CHECK,5.39,2.99,7.36,4.28,-26.11,-14.61,True
-test/underhang/underhang/ball_fault/20g/50.5856.csv,ball_fault,underhang,20g,50.59,5,1,HEALTHY,5,CHECK,1.73,5.07,10.58,8.43,-23.6,-14.0,False
-test/underhang/underhang/ball_fault/20g/52.0192.csv,ball_fault,underhang,20g,52.02,5,2,HEALTHY,5,CHECK,4.53,2.62,12.37,7.32,-22.62,-13.61,False
-test/underhang/underhang/ball_fault/20g/52.6336.csv,ball_fault,underhang,20g,52.63,5,4,BPFO,5,FAULTY - BPFO,3.2,4.12,12.68,12.29,-22.21,-13.62,False
-test/underhang/underhang/ball_fault/20g/59.8016.csv,ball_fault,underhang,20g,59.8,5,0,HEALTHY,5,CHECK,2.97,2.97,9.82,4.56,-25.29,-9.05,False
-test/underhang/underhang/ball_fault/20g/60.8256.csv,ball_fault,underhang,20g,60.83,5,0,HEALTHY,5,CHECK,0.04,4.48,7.09,7.78,-25.47,-8.77,False
-test/underhang/underhang/ball_fault/20g/61.8496.csv,ball_fault,underhang,20g,65.45,5,0,HEALTHY,5,CHECK,3.85,6.24,5.81,5.98,-24.36,-8.8,False
-test/underhang/underhang/cage_fault/35g/13.312.csv,cage_fault,underhang,35g,13.07,5,0,HEALTHY,0,HEALTHY,4.86,5.4,9.12,6.88,3.37,4.82,False
-test/underhang/underhang/cage_fault/35g/13.9264.csv,cage_fault,underhang,35g,13.59,5,0,HEALTHY,0,HEALTHY,5.93,3.89,6.19,6.16,3.82,7.08,False
-test/underhang/underhang/cage_fault/35g/24.7808.csv,cage_fault,underhang,35g,24.24,5,5,BPFI,5,FAULTY - BPFI,8.09,15.51,10.71,16.05,-32.91,-18.55,True
-test/underhang/underhang/cage_fault/35g/25.6.csv,cage_fault,underhang,35g,24.96,5,0,HEALTHY,5,CHECK,2.89,6.27,9.88,10.53,-34.99,-18.19,True
-test/underhang/underhang/cage_fault/35g/27.2384.csv,cage_fault,underhang,35g,26.7,5,5,BPFI,5,FAULTY - BPFI,3.35,15.55,15.09,15.77,-32.41,-17.79,True
-test/underhang/underhang/cage_fault/35g/50.5856.csv,cage_fault,underhang,35g,49.53,5,5,BPFI,5,FAULTY - BPFI,-0.77,5.14,17.29,19.22,-22.82,-13.82,False
-test/underhang/underhang/cage_fault/35g/51.8144.csv,cage_fault,underhang,35g,50.68,5,4,BPFO,5,FAULTY - BPFO,3.28,1.73,18.95,15.45,-24.5,-12.97,False
-test/underhang/underhang/cage_fault/35g/53.6576.csv,cage_fault,underhang,35g,52.41,5,5,BPFO,5,FAULTY - BPFO,2.72,6.81,19.53,18.08,-24.51,-13.31,False
-test/underhang/underhang/cage_fault/0g/13.312.csv,cage_fault,underhang,0g,12.96,5,0,HEALTHY,0,HEALTHY,4.4,4.67,8.01,5.54,3.5,5.88,False
-test/underhang/underhang/cage_fault/0g/14.5408.csv,cage_fault,underhang,0g,14.22,5,0,HEALTHY,0,HEALTHY,4.88,3.37,4.32,4.6,3.98,6.04,False
-test/underhang/underhang/cage_fault/0g/24.3712.csv,cage_fault,underhang,0g,23.88,5,1,HEALTHY,3,CHECK,2.97,3.7,5.78,7.6,-6.67,-3.31,True
-test/underhang/underhang/cage_fault/0g/25.6.csv,cage_fault,underhang,0g,24.95,5,0,HEALTHY,5,CHECK,1.66,2.82,5.61,3.7,-15.91,-8.84,True
-test/underhang/underhang/cage_fault/0g/26.8288.csv,cage_fault,underhang,0g,26.18,5,0,HEALTHY,5,CHECK,3.97,2.84,6.93,5.28,-19.1,-11.65,True
-test/underhang/underhang/cage_fault/0g/50.5856.csv,cage_fault,underhang,0g,49.41,5,0,HEALTHY,0,HEALTHY,3.64,2.26,7.57,6.25,-12.45,-1.36,False
-test/underhang/underhang/cage_fault/0g/51.6096.csv,cage_fault,underhang,0g,50.4,5,0,HEALTHY,0,HEALTHY,2.75,2.15,9.38,8.86,-12.9,-1.24,False
-test/underhang/underhang/cage_fault/0g/52.8384.csv,cage_fault,underhang,0g,51.49,5,0,HEALTHY,1,HEALTHY,2.44,2.97,9.45,9.68,-13.11,-2.58,False
-test/underhang/underhang/cage_fault/0g/58.9824.csv,cage_fault,underhang,0g,57.67,5,2,HEALTHY,5,CHECK,4.81,2.88,11.41,11.09,-8.93,-5.27,False
-test/underhang/underhang/cage_fault/0g/60.2112.csv,cage_fault,underhang,0g,58.89,5,0,HEALTHY,5,CHECK,3.15,2.01,5.74,5.51,-9.46,-5.21,False
-test/underhang/underhang/cage_fault/0g/61.2352.csv,cage_fault,underhang,0g,59.81,5,1,HEALTHY,2,CHECK,3.14,3.03,8.63,9.5,-6.63,-1.88,False
-test/underhang/underhang/cage_fault/6g/12.9024.csv,cage_fault,underhang,6g,12.63,5,0,HEALTHY,0,HEALTHY,4.2,3.54,4.38,4.62,4.08,6.39,False
-test/underhang/underhang/cage_fault/6g/14.336.csv,cage_fault,underhang,6g,14.1,5,0,HEALTHY,0,HEALTHY,5.43,2.29,4.73,5.39,3.79,7.62,False
-test/underhang/underhang/cage_fault/6g/24.3712.csv,cage_fault,underhang,6g,23.82,5,0,HEALTHY,5,CHECK,4.55,4.65,9.11,10.34,-24.03,-14.25,True
-test/underhang/underhang/cage_fault/6g/25.8048.csv,cage_fault,underhang,6g,25.2,5,1,HEALTHY,5,CHECK,2.35,6.17,9.44,10.39,-26.43,-14.95,True
-test/underhang/underhang/cage_fault/6g/26.624.csv,cage_fault,underhang,6g,25.95,5,0,HEALTHY,5,CHECK,3.6,4.83,7.96,8.37,-29.94,-16.15,True
-test/underhang/underhang/cage_fault/6g/50.7904.csv,cage_fault,underhang,6g,49.5,5,5,BPFO,5,FAULTY - BPFO,4.21,2.81,14.85,10.5,-20.46,-8.93,False
-test/underhang/underhang/cage_fault/6g/51.6096.csv,cage_fault,underhang,6g,50.35,5,5,BPFO,5,FAULTY - BPFO,5.01,3.52,13.08,11.66,-19.08,-8.3,False
-test/underhang/underhang/cage_fault/6g/52.8384.csv,cage_fault,underhang,6g,51.6,5,3,BPFO,5,FAULTY - BPFO,6.11,4.41,12.21,9.91,-17.24,-7.95,False
-test/underhang/underhang/cage_fault/6g/58.9824.csv,cage_fault,underhang,6g,57.6,5,1,HEALTHY,5,CHECK,4.11,2.18,12.15,10.93,-16.72,-8.95,False
-test/underhang/underhang/cage_fault/6g/60.2112.csv,cage_fault,underhang,6g,58.69,5,1,HEALTHY,5,CHECK,2.12,2.36,8.03,11.04,-11.59,-4.52,False
-test/underhang/underhang/cage_fault/6g/61.0304.csv,cage_fault,underhang,6g,59.67,5,3,BPFI,5,FAULTY - BPFI,3.15,5.03,9.54,12.74,-14.61,-6.85,False
-test/underhang/underhang/cage_fault/20g/13.312.csv,cage_fault,underhang,20g,12.95,5,0,HEALTHY,0,HEALTHY,5.66,3.68,8.19,6.17,2.47,3.66,False
-test/underhang/underhang/cage_fault/20g/14.1312.csv,cage_fault,underhang,20g,13.8,5,0,HEALTHY,0,HEALTHY,5.87,2.81,6.47,6.6,2.58,4.39,False
-test/underhang/underhang/cage_fault/20g/24.576.csv,cage_fault,underhang,20g,24.02,5,0,HEALTHY,5,CHECK,3.82,3.92,8.13,7.69,-31.97,-17.98,True
-test/underhang/underhang/cage_fault/20g/25.3952.csv,cage_fault,underhang,20g,24.75,5,3,BSF,5,FAULTY - BSF,7.13,10.33,9.17,8.37,-33.04,-17.8,True
-test/underhang/underhang/cage_fault/20g/26.8288.csv,cage_fault,underhang,20g,26.26,5,1,HEALTHY,5,CHECK,4.83,6.18,9.92,9.61,-32.53,-17.41,True
-test/underhang/underhang/cage_fault/20g/50.7904.csv,cage_fault,underhang,20g,49.55,5,4,BPFI,5,FAULTY - BPFI,4.83,1.68,11.25,14.1,-22.15,-14.41,False
-test/underhang/underhang/cage_fault/20g/51.6096.csv,cage_fault,underhang,20g,50.51,5,4,BPFI,5,FAULTY - BPFI,1.81,6.84,17.23,18.05,-21.59,-14.51,False
-test/underhang/underhang/cage_fault/20g/52.6336.csv,cage_fault,underhang,20g,51.49,5,2,HEALTHY,5,CHECK,3.32,4.8,12.32,11.71,-22.49,-13.47,False
-test/underhang/underhang/cage_fault/20g/58.7776.csv,cage_fault,underhang,20g,57.31,5,0,HEALTHY,5,CHECK,3.11,3.75,7.51,8.35,-24.06,-11.06,False
-test/underhang/underhang/cage_fault/20g/59.392.csv,cage_fault,underhang,20g,57.8,5,0,HEALTHY,5,CHECK,2.43,1.84,7.95,8.24,-24.78,-10.56,False
-test/underhang/underhang/cage_fault/20g/60.6208.csv,cage_fault,underhang,20g,59.03,5,0,HEALTHY,5,CHECK,1.74,2.58,10.13,10.03,-24.23,-10.5,False
-test/normal/normal.csv,normal,-,-,24.1,5,0,HEALTHY,0,HEALTHY,5.01,5.63,8.74,7.72,-0.0,-0.0,True
+file,folder_class,bearing,weight,fr,reference,threshold_dB,windows,env_faulty,ent_faulty,env_says,final,file_env_faulty,file_ent_faulty,FTF_dB,BSF_dB,BPFO_dB,BPFI_dB,DispEn_z,FuzzyEn_z
+underhang/underhang/ball_fault/0g/13.1072.csv,ball_fault,underhang,0g,12.81,13.1072 12.288 14.336,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.72,3.25,5.47,4.29,2.08,3.63
+underhang/underhang/ball_fault/0g/13.9264.csv,ball_fault,underhang,0g,13.55,13.1072 14.336 12.288,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.71,3.49,5.77,4.32,2.0,5.9
+underhang/underhang/ball_fault/0g/24.1664.csv,ball_fault,underhang,0g,23.6,23.552 22.3232 21.7088,10.12,5,1,0,HEALTHY,HEALTHY,False,False,3.98,5.06,6.83,7.77,1.19,-0.24
+underhang/underhang/ball_fault/0g/25.1904.csv,ball_fault,underhang,0g,24.64,25.6 23.552 26.624,10.94,5,0,0,HEALTHY,HEALTHY,False,False,3.38,3.86,6.94,6.98,1.06,0.49
+underhang/underhang/ball_fault/0g/26.624.csv,ball_fault,underhang,0g,25.97,25.6 26.624 27.4432,12.04,5,0,0,HEALTHY,HEALTHY,False,False,2.73,1.97,5.71,4.45,2.36,1.36
+underhang/underhang/ball_fault/0g/50.5856.csv,ball_fault,underhang,0g,50.59,49.5616 51.8144 48.9472,19.34,5,0,0,HEALTHY,HEALTHY,False,False,3.62,3.54,7.56,3.73,0.97,-18.11
+underhang/underhang/ball_fault/0g/51.2.csv,ball_fault,underhang,0g,51.2,51.8144 52.4288 49.5616,19.34,5,0,1,HEALTHY,HEALTHY,False,False,2.31,4.19,5.54,2.78,0.18,-17.96
+underhang/underhang/ball_fault/0g/52.8384.csv,ball_fault,underhang,0g,52.84,52.4288 51.8144 53.8624,19.34,5,0,0,HEALTHY,HEALTHY,False,False,2.78,2.95,3.05,4.19,5.42,1.24
+underhang/underhang/ball_fault/0g/59.8016.csv,ball_fault,underhang,0g,58.34,57.9584 58.7776 59.5968,15.87,5,0,0,HEALTHY,HEALTHY,False,False,5.89,5.01,6.39,8.33,14.76,6.84
+underhang/underhang/ball_fault/0g/60.2112.csv,ball_fault,underhang,0g,58.55,58.7776 57.9584 59.5968,15.87,5,0,0,HEALTHY,HEALTHY,False,False,6.59,3.33,5.28,8.31,14.8,6.92
+underhang/underhang/ball_fault/0g/61.2352.csv,ball_fault,underhang,0g,59.74,59.5968 60.416 58.7776,15.87,5,0,0,HEALTHY,HEALTHY,False,False,1.12,5.64,6.19,7.06,17.93,6.56
+underhang/underhang/ball_fault/20g/13.1072.csv,ball_fault,underhang,20g,12.87,13.1072 12.288 14.336,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.76,2.17,5.75,2.74,2.34,5.61
+underhang/underhang/ball_fault/20g/14.1312.csv,ball_fault,underhang,20g,13.85,14.336 13.1072 15.1552,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.26,2.85,3.02,4.02,2.36,11.61
+underhang/underhang/ball_fault/20g/23.9616.csv,ball_fault,underhang,20g,23.34,23.552 22.3232 21.7088,10.12,5,0,5,HEALTHY,CHECK,False,True,2.54,3.22,5.43,4.02,-40.44,-20.89
+underhang/underhang/ball_fault/20g/25.1904.csv,ball_fault,underhang,20g,24.68,25.6 23.552 26.624,10.94,5,0,0,HEALTHY,HEALTHY,False,False,4.03,2.5,5.62,3.76,-3.54,-2.59
+underhang/underhang/ball_fault/20g/27.2384.csv,ball_fault,underhang,20g,26.53,26.624 27.4432 25.6,12.04,5,0,5,HEALTHY,CHECK,False,True,5.39,2.99,7.36,4.28,-5.32,-3.6
+underhang/underhang/ball_fault/20g/50.5856.csv,ball_fault,underhang,20g,50.59,49.5616 51.8144 48.9472,19.34,5,0,5,HEALTHY,CHECK,False,True,1.73,5.07,10.58,8.43,-6.1,-33.27
+underhang/underhang/ball_fault/20g/52.0192.csv,ball_fault,underhang,20g,52.02,51.8144 52.4288 53.8624,19.34,5,0,5,HEALTHY,CHECK,False,True,4.53,2.62,12.37,7.32,-10.31,-17.03
+underhang/underhang/ball_fault/20g/52.6336.csv,ball_fault,underhang,20g,52.63,52.4288 51.8144 53.8624,19.34,5,0,5,HEALTHY,CHECK,False,True,3.2,4.11,12.68,12.29,-9.92,-17.06
+underhang/underhang/ball_fault/20g/59.8016.csv,ball_fault,underhang,20g,59.8,59.5968 60.416 58.7776,15.87,5,0,5,HEALTHY,CHECK,False,True,2.97,2.97,9.82,4.56,-9.67,-8.59
+underhang/underhang/ball_fault/20g/61.8496.csv,ball_fault,underhang,20g,60.43,60.416 59.5968 61.44,15.87,5,0,5,HEALTHY,CHECK,False,True,6.72,6.93,7.75,10.09,-8.5,-12.44
+underhang/underhang/ball_fault/20g/60.8256.csv,ball_fault,underhang,20g,60.83,60.416 61.44 59.5968,15.87,5,0,5,HEALTHY,CHECK,False,True,0.04,4.48,7.09,7.78,-9.6,-12.39
+underhang/underhang/ball_fault/35g/13.7216.csv,ball_fault,underhang,35g,13.37,13.1072 14.336 12.288,10.21,5,0,0,HEALTHY,HEALTHY,False,False,5.9,2.65,3.54,4.28,1.26,7.84
+underhang/underhang/ball_fault/35g/14.7456.csv,ball_fault,underhang,35g,14.35,14.336 15.1552 13.1072,10.21,5,0,0,HEALTHY,HEALTHY,False,False,2.93,2.83,4.24,6.75,-4.64,7.68
+underhang/underhang/ball_fault/35g/24.1664.csv,ball_fault,underhang,35g,23.71,23.552 22.3232 25.6,10.94,5,0,5,HEALTHY,CHECK,False,True,1.63,4.66,4.94,6.67,-5.9,-4.58
+underhang/underhang/ball_fault/35g/25.1904.csv,ball_fault,underhang,35g,24.71,25.6 23.552 26.624,10.94,5,0,3,HEALTHY,CHECK,False,True,5.02,1.68,5.27,4.44,-4.1,-3.01
+underhang/underhang/ball_fault/35g/26.2144.csv,ball_fault,underhang,35g,25.64,25.6 26.624 27.4432,12.04,5,0,5,HEALTHY,CHECK,False,True,5.67,3.87,6.62,4.72,-6.32,-4.5
+underhang/underhang/ball_fault/35g/50.7904.csv,ball_fault,underhang,35g,50.79,51.8144 49.5616 52.4288,19.34,5,0,5,HEALTHY,CHECK,False,True,2.93,3.16,4.01,6.75,-7.56,-28.08
+underhang/underhang/ball_fault/6g/13.1072.csv,ball_fault,underhang,6g,12.71,13.1072 12.288 14.336,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.77,2.31,4.18,3.97,2.77,4.68
+underhang/underhang/ball_fault/6g/14.336.csv,ball_fault,underhang,6g,13.96,14.336 13.1072 15.1552,10.21,5,0,0,HEALTHY,HEALTHY,False,False,4.22,2.42,4.46,5.88,2.21,10.77
+underhang/underhang/ball_fault/6g/24.3712.csv,ball_fault,underhang,6g,23.82,23.552 22.3232 25.6,10.94,5,0,0,HEALTHY,HEALTHY,False,False,4.18,3.41,6.09,6.23,-2.07,-2.14
+underhang/underhang/ball_fault/6g/25.3952.csv,ball_fault,underhang,6g,24.9,25.6 23.552 26.624,10.94,5,0,0,HEALTHY,HEALTHY,False,False,3.18,3.14,6.26,4.29,-1.26,-0.84
+underhang/underhang/ball_fault/6g/26.8288.csv,ball_fault,underhang,6g,26.16,26.624 25.6 27.4432,12.04,5,0,0,HEALTHY,HEALTHY,False,False,3.85,4.18,6.91,6.11,-2.44,-1.34
+underhang/underhang/ball_fault/6g/50.176.csv,ball_fault,underhang,6g,50.18,49.5616 48.9472 51.8144,19.34,5,0,5,HEALTHY,CHECK,False,True,2.29,5.26,3.78,3.22,-5.63,-25.63
+underhang/underhang/ball_fault/6g/51.4048.csv,ball_fault,underhang,6g,51.41,51.8144 52.4288 49.5616,19.34,5,0,5,HEALTHY,CHECK,False,True,3.86,3.67,4.38,3.45,-4.45,-27.82
+underhang/underhang/ball_fault/6g/52.4288.csv,ball_fault,underhang,6g,52.43,52.4288 51.8144 53.8624,19.34,5,0,5,HEALTHY,CHECK,False,True,1.62,3.33,5.76,3.92,-4.69,-15.33
+underhang/underhang/ball_fault/6g/59.5968.csv,ball_fault,underhang,6g,58.23,57.9584 58.7776 59.5968,15.87,5,0,0,HEALTHY,HEALTHY,False,False,7.42,5.23,5.29,8.68,-2.75,-2.06
+underhang/underhang/ball_fault/6g/60.2112.csv,ball_fault,underhang,6g,58.83,58.7776 59.5968 57.9584,15.87,5,0,0,HEALTHY,HEALTHY,False,False,3.44,3.01,6.75,7.27,-6.74,-1.98
+underhang/underhang/ball_fault/6g/62.0544.csv,ball_fault,underhang,6g,60.63,60.416 61.44 59.5968,15.87,5,0,4,HEALTHY,CHECK,False,True,5.01,4.89,3.3,7.83,-4.14,-6.19
+underhang/underhang/cage_fault/0g/13.312.csv,cage_fault,underhang,0g,12.96,13.1072 12.288 14.336,10.21,5,1,0,HEALTHY,HEALTHY,False,False,4.4,4.67,8.01,5.54,-1.5,1.2
+underhang/underhang/cage_fault/0g/14.5408.csv,cage_fault,underhang,0g,14.22,14.336 15.1552 13.1072,10.21,5,0,0,HEALTHY,HEALTHY,False,False,4.88,3.37,4.32,4.6,-0.44,2.71
+underhang/underhang/cage_fault/0g/24.3712.csv,cage_fault,underhang,0g,23.88,23.552 22.3232 25.6,10.94,5,1,0,HEALTHY,HEALTHY,False,False,2.97,3.7,5.78,7.6,-1.28,-0.96
+underhang/underhang/cage_fault/0g/25.6.csv,cage_fault,underhang,0g,24.95,25.6 23.552 26.624,10.94,5,0,0,HEALTHY,HEALTHY,False,False,1.66,2.82,5.61,3.7,-1.87,-1.27
+underhang/underhang/cage_fault/0g/26.8288.csv,cage_fault,underhang,0g,26.18,26.624 25.6 27.4432,12.04,5,0,0,HEALTHY,HEALTHY,False,False,3.97,2.84,6.93,5.29,-2.94,-2.16
+underhang/underhang/cage_fault/0g/50.5856.csv,cage_fault,underhang,0g,49.41,49.5616 48.9472 47.7184,18.17,5,0,0,HEALTHY,HEALTHY,False,False,3.64,2.26,7.57,6.25,1.15,1.51
+underhang/underhang/cage_fault/0g/51.6096.csv,cage_fault,underhang,0g,50.4,49.5616 51.8144 48.9472,19.34,5,0,0,HEALTHY,HEALTHY,False,False,2.75,2.15,9.38,8.86,-0.04,1.89
+underhang/underhang/cage_fault/0g/52.8384.csv,cage_fault,underhang,0g,51.49,51.8144 52.4288 49.5616,19.34,5,0,0,HEALTHY,HEALTHY,False,False,2.44,2.97,9.45,9.68,-0.6,-1.05
+underhang/underhang/cage_fault/0g/58.9824.csv,cage_fault,underhang,0g,57.67,57.9584 56.7296 58.7776,14.8,5,0,0,HEALTHY,HEALTHY,False,False,4.81,2.88,11.41,11.09,6.88,-0.63
+underhang/underhang/cage_fault/0g/60.2112.csv,cage_fault,underhang,0g,58.89,58.7776 59.5968 57.9584,15.87,5,0,0,HEALTHY,HEALTHY,False,False,3.15,2.01,5.74,5.51,5.91,-1.33
+underhang/underhang/cage_fault/0g/61.2352.csv,cage_fault,underhang,0g,59.81,59.5968 60.416 58.7776,15.87,5,0,0,HEALTHY,HEALTHY,False,False,3.14,3.03,8.63,9.5,10.97,0.97
+underhang/underhang/cage_fault/20g/13.312.csv,cage_fault,underhang,20g,12.95,13.1072 12.288 14.336,10.21,5,0,2,HEALTHY,HEALTHY,False,False,5.66,3.68,8.19,6.17,-3.18,-1.87
+underhang/underhang/cage_fault/20g/14.1312.csv,cage_fault,underhang,20g,13.8,14.336 13.1072 15.1552,10.21,5,0,1,HEALTHY,HEALTHY,False,False,5.87,2.81,6.47,6.6,-2.75,-0.26
+underhang/underhang/cage_fault/20g/24.576.csv,cage_fault,underhang,20g,24.02,23.552 25.6 22.3232,10.94,5,0,5,HEALTHY,CHECK,False,True,3.82,3.92,8.13,7.69,-6.37,-4.87
+underhang/underhang/cage_fault/20g/25.3952.csv,cage_fault,underhang,20g,24.75,25.6 23.552 26.624,10.94,5,3,5,BSF,FAULTY,True,True,7.13,10.33,9.17,8.37,-4.8,-3.35
+underhang/underhang/cage_fault/20g/26.8288.csv,cage_fault,underhang,20g,26.26,26.624 25.6 27.4432,12.04,5,1,5,HEALTHY,CHECK,False,True,4.83,6.18,9.92,9.61,-7.49,-4.96
+underhang/underhang/cage_fault/20g/50.7904.csv,cage_fault,underhang,20g,49.55,49.5616 48.9472 47.7184,18.17,5,1,5,HEALTHY,CHECK,False,True,4.83,1.68,11.25,14.1,-4.78,-25.75
+underhang/underhang/cage_fault/20g/51.6096.csv,cage_fault,underhang,20g,50.51,49.5616 51.8144 48.9472,19.34,5,4,5,BPFI,FAULTY,True,True,1.81,6.84,17.23,18.05,-4.96,-34.67
+underhang/underhang/cage_fault/20g/52.6336.csv,cage_fault,underhang,20g,51.49,51.8144 52.4288 49.5616,19.34,5,1,5,HEALTHY,CHECK,False,True,3.32,4.8,12.32,11.71,-6.17,-29.4
+underhang/underhang/cage_fault/20g/58.7776.csv,cage_fault,underhang,20g,57.31,56.7296 57.9584 58.7776,14.8,5,0,5,HEALTHY,CHECK,False,True,3.11,3.75,7.51,8.35,-7.6,-6.79
+underhang/underhang/cage_fault/20g/59.392.csv,cage_fault,underhang,20g,57.8,57.9584 58.7776 56.7296,14.8,5,0,5,HEALTHY,CHECK,False,True,2.43,1.84,7.95,8.24,-8.29,-6.26
+underhang/underhang/cage_fault/20g/60.6208.csv,cage_fault,underhang,20g,59.03,58.7776 59.5968 57.9584,15.87,5,0,5,HEALTHY,CHECK,False,True,1.74,2.58,10.13,10.03,-6.93,-5.93
+underhang/underhang/cage_fault/35g/13.312.csv,cage_fault,underhang,35g,13.06,13.1072 12.288 14.336,10.21,5,1,0,HEALTHY,HEALTHY,False,False,4.86,5.4,9.12,6.88,-1.71,-0.26
+underhang/underhang/cage_fault/35g/13.9264.csv,cage_fault,underhang,35g,13.59,13.1072 14.336 12.288,10.21,5,0,0,HEALTHY,HEALTHY,False,False,5.93,3.89,6.19,6.16,-0.99,2.86
+underhang/underhang/cage_fault/35g/24.7808.csv,cage_fault,underhang,35g,24.24,23.552 25.6 22.3232,10.94,5,5,5,BPFI,FAULTY,True,True,8.09,15.51,10.71,16.05,-6.56,-5.02
+underhang/underhang/cage_fault/35g/25.6.csv,cage_fault,underhang,35g,24.96,25.6 23.552 26.624,10.94,5,2,5,HEALTHY,CHECK,False,True,2.89,6.27,9.88,10.53,-5.13,-3.44
+underhang/underhang/cage_fault/35g/27.2384.csv,cage_fault,underhang,35g,26.7,26.624 27.4432 25.6,12.04,5,5,5,BPFI,FAULTY,True,True,3.35,15.55,15.09,15.77,-7.45,-5.15
+underhang/underhang/cage_fault/35g/50.5856.csv,cage_fault,underhang,35g,49.53,49.5616 48.9472 47.7184,18.17,5,5,5,BPFI,FAULTY,True,True,-0.77,5.14,17.29,19.22,-5.19,-24.53
+underhang/underhang/cage_fault/35g/51.8144.csv,cage_fault,underhang,35g,50.68,49.5616 51.8144 48.9472,19.34,5,4,5,BPFO,FAULTY,True,True,3.28,1.73,18.95,15.45,-6.61,-30.43
+underhang/underhang/cage_fault/35g/53.6576.csv,cage_fault,underhang,35g,52.41,52.4288 51.8144 53.8624,19.34,5,2,5,HEALTHY,CHECK,False,True,2.72,6.81,19.53,18.08,-12.12,-16.57
+underhang/underhang/cage_fault/6g/12.9024.csv,cage_fault,underhang,6g,12.63,12.288 13.1072 14.336,10.21,5,0,0,HEALTHY,HEALTHY,False,False,4.2,3.54,4.38,4.62,-0.57,1.9
+underhang/underhang/cage_fault/6g/14.336.csv,cage_fault,underhang,6g,14.1,14.336 13.1072 15.1552,10.21,5,0,0,HEALTHY,HEALTHY,False,False,5.43,2.29,4.73,5.39,-0.75,5.58
+underhang/underhang/cage_fault/6g/24.3712.csv,cage_fault,underhang,6g,23.82,23.552 22.3232 25.6,10.94,5,2,5,HEALTHY,CHECK,False,True,4.55,4.65,9.11,10.34,-4.77,-3.88
+underhang/underhang/cage_fault/6g/25.8048.csv,cage_fault,underhang,6g,25.2,25.6 26.624 23.552,10.94,5,3,0,HEALTHY,CHECK,True,False,2.35,6.17,9.44,10.39,-3.67,-2.69
+underhang/underhang/cage_fault/6g/26.624.csv,cage_fault,underhang,6g,25.95,25.6 26.624 27.4432,12.04,5,0,5,HEALTHY,CHECK,False,True,3.6,4.83,7.96,8.37,-6.61,-4.35
+underhang/underhang/cage_fault/6g/50.7904.csv,cage_fault,underhang,6g,49.51,49.5616 48.9472 47.7184,18.17,5,0,5,HEALTHY,CHECK,False,True,4.21,2.81,14.85,10.5,-3.75,-14.3
+underhang/underhang/cage_fault/6g/51.6096.csv,cage_fault,underhang,6g,50.35,49.5616 48.9472 51.8144,19.34,5,0,5,HEALTHY,CHECK,False,True,5.01,3.52,13.08,11.66,-3.54,-17.57
+underhang/underhang/cage_fault/6g/52.8384.csv,cage_fault,underhang,6g,51.6,51.8144 52.4288 49.5616,19.34,5,0,2,HEALTHY,HEALTHY,False,False,6.11,4.41,12.21,9.91,-3.05,-15.04
+underhang/underhang/cage_fault/6g/58.9824.csv,cage_fault,underhang,6g,57.6,57.9584 56.7296 58.7776,14.8,5,1,1,HEALTHY,HEALTHY,False,False,4.11,2.18,12.15,10.93,-0.58,-4.55
+underhang/underhang/cage_fault/6g/60.2112.csv,cage_fault,underhang,6g,58.69,58.7776 57.9584 59.5968,15.87,5,0,0,HEALTHY,HEALTHY,False,False,2.12,2.36,8.03,11.04,4.06,-0.72
+underhang/underhang/cage_fault/6g/61.0304.csv,cage_fault,underhang,6g,59.67,59.5968 60.416 58.7776,15.87,5,2,0,HEALTHY,HEALTHY,False,False,3.15,5.03,9.54,12.74,2.14,-5.67
+normal/12.288.csv,normal,-,-,12.08,13.1072 14.336 15.1552,10.21,5,0,0,HEALTHY,HEALTHY,False,False,5.34,3.07,2.8,7.48,0.2,1.93
+normal/13.1072.csv,normal,-,-,12.88,12.288 14.336 15.1552,9.84,5,0,0,HEALTHY,HEALTHY,False,False,3.45,4.44,7.63,5.82,1.86,0.61
+normal/14.336.csv,normal,-,-,14.1,13.1072 15.1552 12.288,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.5,3.3,4.71,4.76,-0.63,-0.93
+normal/15.1552.csv,normal,-,-,14.87,14.336 16.1792 13.1072,10.42,5,0,0,HEALTHY,HEALTHY,False,False,4.23,4.11,4.12,5.67,-0.65,-1.15
+normal/16.1792.csv,normal,-,-,15.87,15.1552 17.2032 14.336,11.36,5,0,0,HEALTHY,HEALTHY,False,False,5.88,7.35,6.55,5.87,-0.24,0.92
+normal/17.2032.csv,normal,-,-,16.88,16.1792 18.432 15.1552,13.89,5,0,0,HEALTHY,HEALTHY,False,False,4.52,3.79,6.83,7.88,0.4,0.67
+normal/18.432.csv,normal,-,-,18.08,17.2032 19.6608 16.1792,11.36,5,1,0,HEALTHY,HEALTHY,False,False,3.87,3.41,9.2,7.5,-2.67,-1.18
+normal/19.6608.csv,normal,-,-,19.19,18.432 20.2752 17.2032,14.28,5,0,0,HEALTHY,HEALTHY,False,False,6.86,2.06,7.0,8.03,0.31,-0.67
+normal/20.2752.csv,normal,-,-,19.82,19.6608 18.432 21.7088,13.89,5,0,0,HEALTHY,HEALTHY,False,False,3.24,4.87,9.86,9.88,0.82,1.73
+normal/21.7088.csv,normal,-,-,21.16,20.2752 22.3232 19.6608,14.28,5,0,0,HEALTHY,HEALTHY,False,False,5.23,3.54,7.07,6.72,-0.48,-0.34
+normal/22.3232.csv,normal,-,-,21.77,21.7088 20.2752 23.552,14.28,5,0,0,HEALTHY,HEALTHY,False,False,3.39,2.97,5.65,3.4,0.15,-0.16
+normal/23.552.csv,normal,-,-,22.97,22.3232 21.7088 25.6,10.94,5,0,0,HEALTHY,HEALTHY,False,False,4.2,3.12,5.4,8.51,0.54,0.35
+normal/normal.csv,normal,-,-,24.1,23.552 25.6 22.3232,10.94,5,1,0,HEALTHY,HEALTHY,False,False,5.01,5.63,8.74,7.72,0.07,-0.08
+normal/25.6.csv,normal,-,-,25.01,23.552 26.624 27.4432,12.04,5,0,0,HEALTHY,HEALTHY,False,False,3.28,4.71,8.77,7.55,0.02,0.04
+normal/26.624.csv,normal,-,-,25.92,25.6 27.4432 23.552,12.04,5,0,0,HEALTHY,HEALTHY,False,False,4.06,2.83,8.98,8.13,-0.65,-0.74
+normal/27.4432.csv,normal,-,-,26.9,26.624 25.6 28.8768,10.94,5,1,0,HEALTHY,HEALTHY,False,False,1.53,5.54,6.1,7.62,-1.28,-2.07
+normal/28.8768.csv,normal,-,-,28.23,27.4432 29.4912 26.624,12.04,5,0,0,HEALTHY,HEALTHY,False,False,2.67,5.02,4.95,4.71,-0.57,0.56
+normal/29.4912.csv,normal,-,-,28.87,28.8768 27.4432 30.72,12.04,5,0,0,HEALTHY,HEALTHY,False,False,3.61,3.74,5.25,4.06,0.58,0.76
+normal/30.72.csv,normal,-,-,29.94,29.4912 28.8768 31.744,9.53,5,0,0,HEALTHY,HEALTHY,False,False,4.13,4.34,5.58,3.84,0.2,0.42
+normal/31.744.csv,normal,-,-,31.0,30.72 29.4912 32.9728,10.65,5,0,0,HEALTHY,HEALTHY,False,False,2.41,4.26,6.06,5.86,0.04,-0.09
+normal/32.9728.csv,normal,-,-,32.11,31.744 30.72 33.5872,11.44,5,0,0,HEALTHY,HEALTHY,False,False,2.69,5.38,5.68,2.82,1.04,0.85
+normal/33.5872.csv,normal,-,-,32.72,32.9728 31.744 34.2016,12.83,5,0,0,HEALTHY,HEALTHY,False,False,3.0,2.81,7.6,4.24,-0.17,0.17
+normal/34.2016.csv,normal,-,-,33.49,33.5872 32.9728 31.744,11.44,5,1,0,HEALTHY,HEALTHY,False,False,4.6,4.54,10.32,4.88,2.35,2.74
+normal/35.4304.csv,normal,-,-,34.6,34.2016 33.5872 32.9728,12.83,5,0,0,HEALTHY,HEALTHY,False,False,3.31,2.46,10.0,7.24,4.62,3.36
+normal/36.4544.csv,normal,-,-,35.56,35.4304 34.2016 33.5872,12.83,5,0,0,HEALTHY,HEALTHY,False,False,5.23,3.59,9.39,7.37,1.71,1.63
+normal/37.6832.csv,normal,-,-,36.71,36.4544 35.4304 38.2976,12.05,5,1,0,HEALTHY,HEALTHY,False,False,5.04,4.11,9.87,8.72,0.21,0.77
+normal/38.2976.csv,normal,-,-,37.45,37.6832 36.4544 39.3216,13.22,5,0,0,HEALTHY,HEALTHY,False,False,1.5,1.92,8.28,7.53,0.45,0.6
+normal/39.3216.csv,normal,-,-,38.34,38.2976 37.6832 36.4544,13.22,5,0,5,HEALTHY,CHECK,False,True,4.54,2.36,9.24,7.13,-4.66,-5.66
+normal/40.3456.csv,normal,-,-,39.46,39.3216 38.2976 37.6832,13.22,5,0,0,HEALTHY,HEALTHY,False,False,2.73,2.16,11.03,8.85,-1.04,-1.32
+normal/41.7792.csv,normal,-,-,40.72,40.3456 39.3216 42.3936,14.06,5,0,0,HEALTHY,HEALTHY,False,False,3.42,2.84,13.33,9.06,0.46,-0.75
+normal/42.3936.csv,normal,-,-,41.49,41.7792 40.3456 43.6224,16.08,5,0,0,HEALTHY,HEALTHY,False,False,2.07,4.16,11.24,7.26,-0.1,0.19
+normal/43.6224.csv,normal,-,-,42.66,42.3936 41.7792 44.6464,15.71,5,0,0,HEALTHY,HEALTHY,False,False,3.87,3.18,13.39,8.24,-0.41,-0.72
+normal/44.6464.csv,normal,-,-,43.63,43.6224 42.3936 45.4656,16.11,5,0,0,HEALTHY,HEALTHY,False,False,5.26,4.25,13.16,10.27,-1.18,-1.23
+normal/45.4656.csv,normal,-,-,44.33,44.6464 43.6224 42.3936,16.08,5,0,0,HEALTHY,HEALTHY,False,False,5.01,3.68,13.65,9.95,-1.17,-0.71
+normal/46.2848.csv,normal,-,-,45.29,45.4656 44.6464 43.6224,16.11,5,0,0,HEALTHY,HEALTHY,False,False,2.72,1.89,13.59,10.55,-0.43,1.49
+normal/47.7184.csv,normal,-,-,46.51,46.2848 45.4656 44.6464,16.17,5,1,0,HEALTHY,HEALTHY,False,False,4.07,4.37,13.46,13.26,1.13,3.43
+normal/48.9472.csv,normal,-,-,47.85,47.7184 46.2848 49.5616,18.17,5,0,0,HEALTHY,HEALTHY,False,False,3.74,2.72,15.75,12.16,0.86,1.28
+normal/49.5616.csv,normal,-,-,48.31,47.7184 48.9472 46.2848,18.17,5,0,0,HEALTHY,HEALTHY,False,False,5.4,4.02,13.84,11.36,1.02,0.76
+normal/51.8144.csv,normal,-,-,50.56,49.5616 48.9472 52.4288,17.7,5,1,0,HEALTHY,HEALTHY,False,False,8.6,4.84,15.35,15.35,1.22,-0.26
+normal/52.4288.csv,normal,-,-,51.28,51.8144 49.5616 48.9472,19.34,5,0,0,HEALTHY,HEALTHY,False,False,5.45,4.78,13.57,12.06,0.73,-1.34
+normal/53.8624.csv,normal,-,-,52.63,52.4288 51.8144 54.6816,19.34,5,0,0,HEALTHY,HEALTHY,False,False,3.61,3.44,13.2,8.27,-0.56,-1.12
+normal/54.6816.csv,normal,-,-,53.53,53.8624 52.4288 51.8144,19.34,5,0,0,HEALTHY,HEALTHY,False,False,5.95,4.6,14.38,10.65,-1.68,-1.25
+normal/55.7056.csv,normal,-,-,54.41,54.6816 53.8624 52.4288,17.33,5,0,0,HEALTHY,HEALTHY,False,False,3.18,1.7,12.38,9.24,-1.33,-0.26
+normal/56.7296.csv,normal,-,-,55.43,55.7056 54.6816 53.8624,16.83,5,0,3,HEALTHY,CHECK,False,True,2.84,3.44,12.43,10.1,-3.25,-7.61
+normal/57.9584.csv,normal,-,-,56.56,56.7296 55.7056 54.6816,16.83,5,0,0,HEALTHY,HEALTHY,False,False,1.67,3.55,11.5,11.54,-0.74,-0.97
+normal/58.7776.csv,normal,-,-,57.47,57.9584 56.7296 55.7056,14.63,5,0,0,HEALTHY,HEALTHY,False,False,3.35,4.46,10.87,12.8,-2.47,1.04
+normal/59.5968.csv,normal,-,-,58.14,57.9584 58.7776 56.7296,14.8,5,1,0,HEALTHY,HEALTHY,False,False,4.36,2.35,12.27,12.36,-0.08,2.35
+normal/60.416.csv,normal,-,-,59.03,58.7776 59.5968 57.9584,15.87,5,0,0,HEALTHY,HEALTHY,False,False,3.02,6.17,10.98,11.39,0.09,1.61
+normal/61.44.csv,normal,-,-,60.02,60.416 59.5968 58.7776,15.87,5,0,0,HEALTHY,HEALTHY,False,False,2.64,6.07,8.57,7.26,1.7,1.63
+underhang/underhang/outer_race/0g/13.5168.csv,outer_race,underhang,0g,13.26,13.1072 12.288 14.336,10.21,5,1,0,HEALTHY,HEALTHY,False,False,4.68,2.42,9.05,5.68,-0.3,3.58
+underhang/underhang/outer_race/0g/14.7456.csv,outer_race,underhang,0g,14.48,14.336 15.1552 13.1072,10.21,5,5,0,BPFO,CHECK,True,False,3.38,3.04,11.5,6.81,-0.88,5.65
+underhang/underhang/outer_race/0g/23.7568.csv,outer_race,underhang,0g,23.2,23.552 22.3232 21.7088,10.12,5,3,2,BPFO,FAULTY,True,False,3.33,3.95,10.29,7.52,-5.65,-2.89
+underhang/underhang/outer_race/0g/25.6.csv,outer_race,underhang,0g,25.04,25.6 23.552 26.624,10.94,5,5,0,BPFO,CHECK,True,False,3.02,4.07,12.89,8.29,-1.07,-0.89
+underhang/underhang/outer_race/0g/26.624.csv,outer_race,underhang,0g,25.91,25.6 26.624 27.4432,12.04,5,0,0,HEALTHY,HEALTHY,False,False,5.22,3.18,8.66,3.14,-1.41,-1.2
+underhang/underhang/outer_race/0g/49.9712.csv,outer_race,underhang,0g,48.83,48.9472 49.5616 47.7184,18.17,5,0,0,HEALTHY,HEALTHY,False,False,1.9,3.23,9.7,8.82,8.85,10.44
+underhang/underhang/outer_race/0g/51.4048.csv,outer_race,underhang,0g,50.25,49.5616 48.9472 51.8144,19.34,5,0,0,HEALTHY,HEALTHY,False,False,3.23,3.93,11.55,10.88,9.06,22.28
+underhang/underhang/outer_race/0g/52.224.csv,outer_race,underhang,0g,50.92,51.8144 49.5616 52.4288,19.34,5,0,0,HEALTHY,HEALTHY,False,False,2.68,3.87,8.48,7.95,7.43,18.28
+underhang/underhang/outer_race/0g/59.1872.csv,outer_race,underhang,0g,57.8,57.9584 58.7776 56.7296,14.8,5,0,0,HEALTHY,HEALTHY,False,False,1.37,4.18,4.4,5.17,12.39,8.01
+underhang/underhang/outer_race/0g/60.416.csv,outer_race,underhang,0g,59.03,58.7776 59.5968 57.9584,15.87,5,0,0,HEALTHY,HEALTHY,False,False,3.17,3.43,5.32,6.2,13.34,6.89
+underhang/underhang/outer_race/0g/61.2352.csv,outer_race,underhang,0g,59.81,59.5968 60.416 58.7776,15.87,5,0,0,HEALTHY,HEALTHY,False,False,2.65,3.85,3.06,4.41,18.06,9.97
+underhang/underhang/outer_race/20g/12.9024.csv,outer_race,underhang,20g,12.6,12.288 13.1072 14.336,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.79,0.63,5.75,4.15,-0.58,1.43
+underhang/underhang/outer_race/20g/13.9264.csv,outer_race,underhang,20g,13.58,13.1072 14.336 12.288,10.21,5,0,0,HEALTHY,HEALTHY,False,False,4.58,3.26,5.59,4.27,-1.23,3.33
+underhang/underhang/outer_race/20g/24.3712.csv,outer_race,underhang,20g,23.88,23.552 22.3232 25.6,10.94,5,2,5,HEALTHY,CHECK,False,True,4.98,4.2,12.23,12.05,-6.55,-4.95
+underhang/underhang/outer_race/20g/25.8048.csv,outer_race,underhang,20g,25.21,25.6 26.624 23.552,10.94,5,4,5,BPFO,FAULTY,True,True,3.19,9.75,12.54,12.11,-4.8,-3.41
+underhang/underhang/outer_race/20g/26.624.csv,outer_race,underhang,20g,26.0,25.6 26.624 27.4432,12.04,5,3,5,BPFO,FAULTY,True,True,3.9,2.05,12.41,6.69,-7.62,-5.08
+underhang/underhang/outer_race/20g/50.5856.csv,outer_race,underhang,20g,49.41,49.5616 48.9472 47.7184,18.17,5,4,5,BPFI,FAULTY,True,True,0.87,4.86,16.54,19.32,-5.35,-25.44
+underhang/underhang/outer_race/20g/51.2.csv,outer_race,underhang,20g,50.0,49.5616 48.9472 51.8144,19.34,5,0,5,HEALTHY,CHECK,False,True,2.39,2.09,14.21,11.65,-13.02,-35.11
+underhang/underhang/outer_race/20g/52.224.csv,outer_race,underhang,20g,50.97,51.8144 49.5616 52.4288,19.34,5,0,5,HEALTHY,CHECK,False,True,2.97,3.27,13.76,11.76,-6.32,-30.0
+underhang/underhang/outer_race/20g/59.392.csv,outer_race,underhang,20g,57.87,57.9584 58.7776 56.7296,14.8,5,0,5,HEALTHY,CHECK,False,True,3.31,3.44,10.79,7.38,-7.52,-6.99
+underhang/underhang/outer_race/20g/60.6208.csv,outer_race,underhang,20g,59.1,58.7776 59.5968 57.9584,15.87,5,0,5,HEALTHY,CHECK,False,True,1.89,3.4,11.12,6.98,-6.79,-5.9
+underhang/underhang/outer_race/20g/61.44.csv,outer_race,underhang,20g,59.88,59.5968 60.416 58.7776,15.87,5,0,5,HEALTHY,CHECK,False,True,3.14,3.56,11.48,7.48,-8.87,-10.01
+underhang/underhang/outer_race/35g/13.1072.csv,outer_race,underhang,35g,12.87,13.1072 12.288 14.336,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.27,3.43,3.97,4.56,-1.74,-0.57
+underhang/underhang/outer_race/35g/14.7456.csv,outer_race,underhang,35g,14.34,14.336 15.1552 13.1072,10.21,5,0,0,HEALTHY,HEALTHY,False,False,2.92,3.42,5.43,6.28,-0.99,3.01
+underhang/underhang/outer_race/35g/24.3712.csv,outer_race,underhang,35g,23.78,23.552 22.3232 25.6,10.94,5,4,5,BPFI,FAULTY,True,True,7.64,9.88,15.72,20.15,-6.47,-5.04
+underhang/underhang/outer_race/35g/25.8048.csv,outer_race,underhang,35g,25.14,25.6 26.624 23.552,10.94,5,4,5,BPFI,FAULTY,True,True,7.37,13.21,13.87,16.41,-4.86,-3.49
+underhang/underhang/outer_race/35g/26.2144.csv,outer_race,underhang,35g,25.56,25.6 26.624 27.4432,12.04,5,5,5,BPFI,FAULTY,True,True,9.06,10.9,14.95,19.37,-7.87,-5.29
+underhang/underhang/outer_race/35g/58.9824.csv,outer_race,underhang,35g,57.47,57.9584 56.7296 58.7776,14.8,5,4,5,BPFO,FAULTY,True,True,1.57,4.19,19.55,19.33,-10.17,-5.27
+underhang/underhang/outer_race/6g/13.5168.csv,outer_race,underhang,6g,13.31,13.1072 12.288 14.336,10.21,5,0,1,HEALTHY,HEALTHY,False,False,2.1,1.03,4.81,4.01,-2.3,-0.65
+underhang/underhang/outer_race/6g/14.336.csv,outer_race,underhang,6g,13.95,14.336 13.1072 15.1552,10.21,5,0,0,HEALTHY,HEALTHY,False,False,3.73,2.58,4.71,5.34,-0.14,4.66
+underhang/underhang/outer_race/6g/24.1664.csv,outer_race,underhang,6g,23.52,23.552 22.3232 21.7088,10.12,5,5,5,BPFI,FAULTY,True,True,6.2,6.72,15.97,16.9,-37.38,-18.97
+underhang/underhang/outer_race/6g/25.3952.csv,outer_race,underhang,6g,24.78,25.6 23.552 26.624,10.94,5,4,0,BPFO,CHECK,True,False,8.14,8.16,11.71,10.45,-3.75,-2.82
+underhang/underhang/outer_race/6g/26.8288.csv,outer_race,underhang,6g,26.23,26.624 25.6 27.4432,12.04,5,3,5,BPFI,FAULTY,True,True,6.41,8.87,9.75,10.44,-5.97,-4.21
+underhang/underhang/outer_race/6g/50.5856.csv,outer_race,underhang,6g,49.41,49.5616 48.9472 47.7184,18.17,5,0,5,HEALTHY,CHECK,False,True,1.87,1.63,8.01,9.05,-3.53,-7.24
+underhang/underhang/outer_race/6g/51.2.csv,outer_race,underhang,6g,49.95,49.5616 48.9472 51.8144,19.34,5,0,5,HEALTHY,CHECK,False,True,1.71,1.68,8.9,8.74,-9.23,-12.34
+underhang/underhang/outer_race/6g/52.224.csv,outer_race,underhang,6g,50.92,51.8144 49.5616 52.4288,19.34,5,0,5,HEALTHY,CHECK,False,True,2.31,2.09,8.71,9.51,-6.29,-12.89
+underhang/underhang/outer_race/6g/59.8016.csv,outer_race,underhang,6g,58.34,57.9584 58.7776 59.5968,15.87,5,1,5,HEALTHY,CHECK,False,True,1.66,3.02,8.73,10.0,-4.45,-7.92
+underhang/underhang/outer_race/6g/60.6208.csv,outer_race,underhang,6g,59.1,58.7776 59.5968 57.9584,15.87,5,2,5,HEALTHY,CHECK,False,True,1.76,4.48,11.17,11.05,-3.93,-7.85
+underhang/underhang/outer_race/6g/61.6448.csv,outer_race,underhang,6g,60.24,60.416 59.5968 61.44,15.87,5,0,5,HEALTHY,CHECK,False,True,1.64,2.94,11.7,12.79,-4.65,-19.75
