@@ -707,8 +707,49 @@ def run_mafaulda(a):
         print(f"  {c:11s} {w:6s} {len(g):5d} {g.file_env_faulty.mean():9.0%} {g.file_ent_faulty.mean():8.0%}   " +
               ", ".join(f"{k} {v}" for k, v in g.env_says.value_counts().items()))
     print(f"\nSaved {res}\n  (per-window values: {cache})")
+    zdf = zscore_method(W, meta, normals, a)
+    zdf.to_csv(os.path.join(here, f"vmd_envelope_zscore_results_{a.sensor}.csv"), index=False)
     if a.summary_png:
         summary_figure(df, a, os.path.join(here, f"vmd_envelope_summary_{a.sensor}.png"))
+
+
+K_Z = 10      # method B: healthy range from the 10 normal files closest in shaft speed
+
+
+def zscore_method(W, meta, normals, a):
+    """METHOD B (like the earlier MaFaulDa analysis): every file is described by the MEAN of its 1 s windows
+    (VMD -> envelope -> evidence of FTF / BSF / BPFO / BPFI in dB, and the seven entropies). The healthy range is the
+    mean and std of the same numbers over the K_Z normal files closest in speed (never the file itself).
+    z = (value - healthy mean) / healthy std.  Envelope FAULTY when any fault evidence has z >= 3 (the fault with the
+    largest z is named); entropy FAULTY when Dispersion AND Fuzzy z <= -3."""
+    evk = [f"ev_{k}" for k in MF_FACTORS]
+    per = W.groupby("file")[["fr"] + evk + ENT_KEYS].mean()
+    rows = []
+    for p, (c, b, w) in meta.items():
+        refs = nearest_normals(normals, float(per.loc[p, "fr"]), exclude=p, k=K_Z)
+        R = per.loc[refs]
+        mu, sd = R.mean(), R.std(ddof=1).clip(lower=1e-9)
+        z = (per.loc[p] - mu) / sd
+        zev = {k: float(z[f"ev_{k}"]) for k in MF_FACTORS}
+        top = max(zev, key=zev.get)
+        env_f = zev[top] >= ENT_Z_CLEAR
+        ent_f = bool(z["DispEn"] <= -ENT_Z_CLEAR and z["FuzzyEn"] <= -ENT_Z_CLEAR)
+        ent_any = bool(max(abs(float(z[k])) for k in ENT_KEYS) >= ENT_Z_CLEAR)
+        rows.append({"file": os.path.relpath(p, a.mafaulda), "folder_class": c, "bearing": b, "weight": w,
+                     "fr": round(float(per.loc[p, "fr"]), 2), "reference": " ".join(f"{name_hz(r):g}" for r in refs),
+                     **{f"z_{k}": round(v, 2) for k, v in zev.items()},
+                     **{f"z_{k}": round(float(z[k]), 2) for k in ENT_KEYS},
+                     "env_faulty": env_f, "env_says": top if env_f else "HEALTHY",
+                     "ent_faulty": ent_f, "ent_any_faulty": ent_any})
+    df = pd.DataFrame(rows).sort_values(["folder_class", "weight", "fr"])
+    print(f"\nMETHOD B - z-score against the {K_Z} normal files closest in speed (file = mean of its 1 s windows)")
+    print("  envelope FAULTY: z of any fault evidence >= 3 | entropy FAULTY: Dispersion AND Fuzzy z <= -3 | "
+          "any-entropy: one of the 7 entropies |z| >= 3\n")
+    print(f"  {'folder':11s} {'weight':6s} {'files':>5s} {'envelope':>9s} {'entropy':>8s} {'any-ent':>8s}   envelope names")
+    for (c, w), g in df.groupby(["folder_class", "weight"], sort=True):
+        print(f"  {c:11s} {w:6s} {len(g):5d} {g.env_faulty.mean():9.0%} {g.ent_faulty.mean():8.0%} {g.ent_any_faulty.mean():8.0%}   " +
+              ", ".join(f"{k} {v}" for k, v in g.env_says.value_counts().items()))
+    return df
 
 
 def summary_figure(df, a, path):
