@@ -2,4 +2,3 @@ method,SVM_time,SVM_speed,kNN_time,kNN_speed
 Part A: DispEn alone (raw),70.0,37.3,63.3,35.0
 Part A: all 7 entropies (raw),97.5,71.7,97.5,65.7
 Part B: VMD K=6 a=1000 + DispEn,98.3,70.7,97.5,71.0
-Part B: VMD K=6 a=1000 + DispEn,98.3,70.7,97.5,71.0

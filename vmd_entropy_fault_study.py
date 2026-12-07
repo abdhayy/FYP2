@@ -9,16 +9,19 @@ Two FYP titles in one study:
            identifies the fault type (normal / cage / outer race / ball) most accurately?
 
 FLOW
-  STEP 1   load 4 classes x 3 speeds, UH radial accelerometer, 50 kHz -> 10 kHz, cut into 0.2 s segments
-  STEP 2A  7 entropies of every raw segment
-  STEP 3A  rank the entropies: Fisher score, accuracy alone (k-NN + SVM), accuracy across speeds, time
-  STEP 4A  box plots, ranking table, confusion matrix of the best entropy
-  STEP 2B  centre-frequency check of K (K = 2..10), then VMD of every segment for each K and alpha
-  STEP 3B  feature vector of a combination = one entropy of every VMD mode (K values)
-  STEP 4B  accuracy of every "VMD(K, alpha) + entropy" combination -> the most accurate one wins
-  STEP 5B  confusion matrix of the winner (is a ball fault called "ball fault"?)
-  STEP 6B  envelope spectrum of the winner's most useful mode with FTF, BSF, BPFO and BPFI marked
-  STEP 5   comparison: entropy alone (Part A) vs VMD + entropy (Part B)
+  STEP 1  data: 4 classes x 3 speeds (healthy, cage, outer race, ball), 50 kHz -> 10 kHz
+          healthy class = normal (0g) or imbalance <weight> (same mass, no bearing fault) for 6g/20g/35g
+  STEP 2  time domain: all six accelerometer channels, the chosen sensor per class and speed,
+          time statistics (RMS, peak, crest factor, kurtosis, skewness)
+  STEP 3  frequency domain: FFT with shaft harmonics and FTF, BSF, BPFO, BPFI marked; 0-5 kHz overview
+  STEP 4  VMD: centre-frequency check for K = 2..10, the modes (time + spectrum) of every class
+  STEP 5  envelope: VMD mode with the highest envelope kurtosis -> envelope spectrum with fault lines,
+          line strength in dB and the strongest fault line per file
+  STEP 6  PART A (entropy title): 7 entropies of the raw signal in 0.2 s segments, ranked by Fisher score,
+          accuracy alone (k-NN + SVM), accuracy at an unseen speed and computing time
+  STEP 7  PART B (VMD title): VMD (every K and alpha) -> each entropy of every mode -> accuracy of every
+          "VMD + entropy" combination; confusion matrix of the winner; envelope check of its best mode
+  STEP 8  comparison: entropy alone (Part A) vs VMD + entropy (Part B)
 
 HOW ACCURACY IS TESTED (both parts)
   time split          : first 3 s of every file train, last 2 s test (same speeds, unseen data)
@@ -40,10 +43,13 @@ REFERENCES (check each in Google Scholar before citing)
   Data  MaFaulDa, SMT/UFRJ  https://www02.smt.ufrj.br/~offshore/mfs/page_01.html
 
 USAGE (from the FYP2 folder; needs numpy, scipy, pandas, matplotlib, scikit-learn)
-  python vmd_entropy_fault_study.py --root test                  (both parts)
-  python vmd_entropy_fault_study.py --root test --part entropy   (Part A only, a few minutes)
-  python vmd_entropy_fault_study.py --root test --part vmd       (Part B only, longer; results are cached)
+  python vmd_entropy_fault_study.py --root test                  (all steps 1-8)
+  python vmd_entropy_fault_study.py --root test --part signal    (steps 1-5: time, FFT, VMD, envelope)
+  python vmd_entropy_fault_study.py --root test --part entropy   (step 6, Part A)
+  python vmd_entropy_fault_study.py --root test --part vmd       (step 7, Part B; results are cached)
+  python vmd_entropy_fault_study.py --root test --weight 20g     (faults 20g vs imbalance 20g)
 Options: --weight 0g|6g|20g|35g  --sensor UH_radial  --speeds 13 25 51  --k 4 6 8  --alpha 1000 2000 5000
+         --vmd-k 6 --vmd-alpha 1000 (VMD setting for steps 4-5)
 Outputs go to the folder study_results/.
 """
 import argparse
@@ -58,7 +64,7 @@ import pandas as pd
 from scipy.signal import decimate, find_peaks, hilbert
 from scipy.signal.windows import hann
 from scipy.spatial import cKDTree
-from scipy.stats import kurtosis, norm
+from scipy.stats import kurtosis, norm, skew
 
 import matplotlib
 matplotlib.use("Agg")
@@ -267,14 +273,16 @@ def seven_entropies(x, timing=None):
 
 # ============================== STEP 1: data ==============================
 def find_folder(root, key, weight):
-    """<...>/normal  or  <...>/underhang/<...>/<key>/<weight>."""
+    """<...>/normal,  <...>/imbalance/<weight>  or  <...>/underhang/<...>/<key>/<weight>."""
     for dp, _, fns in os.walk(root):
         if not any(f.lower().endswith(".csv") for f in fns):
             continue
         parts = [p.lower() for p in os.path.normpath(os.path.relpath(dp, root)).split(os.sep)]
         if key == "normal" and parts[-1] == "normal":
             return dp
-        if key != "normal" and "underhang" in parts and parts[-2:] == [key, weight]:
+        if key == "imbalance" and parts[-2:] == ["imbalance", weight]:
+            return dp
+        if key not in ("normal", "imbalance") and "underhang" in parts and parts[-2:] == [key, weight]:
             return dp
     return None
 
@@ -287,15 +295,28 @@ def name_hz(path):
 
 
 def select_files(root, weight, speeds):
-    """For every class the file whose name (shaft speed in Hz) is closest to each target speed."""
+    """For every class the file whose name (shaft speed in Hz) is closest to each target speed.
+    Healthy class: normal for 0g, imbalance/<weight> for 6g/20g/35g (falls back to normal if missing)."""
     sel = []
     for c in CLASSES:
-        folder = find_folder(root, c, weight)
+        if c == "normal":
+            folder = find_folder(root, "imbalance", weight) if weight != "0g" else None
+            if folder:
+                LABEL["normal"] = f"Imbalance {weight}"
+            else:
+                if weight != "0g":
+                    print(f"  ! no imbalance/{weight} folder found - using normal (0g) as healthy reference")
+                folder = find_folder(root, "normal", weight)
+                LABEL["normal"] = "Normal"
+        else:
+            folder = find_folder(root, c, weight)
         if folder is None:
             raise SystemExit(f"No folder for {c} {weight} under {root}")
         files = [os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".csv")]
         for sp in speeds:
             p = min(files, key=lambda f: abs(name_hz(f) - sp))
+            if abs(name_hz(p) - sp) > 3:
+                print(f"  ! {c} {weight}: no file near {sp:g} Hz, using {name_hz(p):g} Hz")
             sel.append({"cls": c, "group": sp, "file": p, "hz": name_hz(p)})
     return pd.DataFrame(sel)
 
@@ -382,6 +403,216 @@ def plot_confusion(true, pred, title, path):
     return pct
 
 
+# ============================== STEP 2: time domain ==============================
+EXPECTED = {"normal": None, "cage_fault": "FTF", "outer_race": "BPFO", "ball_fault": "BSF"}
+CH_NAMES = {2: "UH axial", 3: "UH radial", 4: "UH tangential", 5: "OH axial", 6: "OH radial", 7: "OH tangential"}
+
+
+def mid_group(files):
+    g = sorted(files["group"].unique())
+    return g[len(g) // 2]
+
+
+def fft_amplitude(x, fs):
+    """Single-sided amplitude spectrum of the whole signal (Hann window)."""
+    n = len(x)
+    w = np.hanning(n)
+    amp = np.abs(np.fft.rfft((x - x.mean()) * w)) / n / w.mean()
+    amp[1:-1] *= 2
+    return np.fft.rfftfreq(n, 1 / fs), amp
+
+
+def step2_time(files, a, tag):
+    print("\n=================== STEP 2 - TIME DOMAIN ===================")
+    mid = mid_group(files)
+    # 2a: all six accelerometer channels, medium speed, first 0.2 s at 50 kHz
+    fig, axes = plt.subplots(6, 4, figsize=(20, 15), sharex=True)
+    n = int(0.2 * FS_RAW)
+    t = np.arange(n) / FS_RAW
+    for j, c in enumerate(CLASSES):
+        row = files[(files["cls"] == c) & (files["group"] == mid)].iloc[0]
+        x = pd.read_csv(row["file"], header=None, usecols=range(1, 7), nrows=n).to_numpy(float)
+        for i in range(6):
+            v = x[:, i] - x[:, i].mean()
+            ax = axes[i, j]
+            ax.plot(t, v, color=COLOR[c], lw=0.4)
+            ax.set_title(f"{LABEL[c]} {row['hz']:g} Hz - {CH_NAMES[i + 2]} (RMS {np.sqrt(np.mean(v ** 2)):.3f})",
+                         fontsize=8.5, fontweight="bold")
+            ax.grid(True, alpha=0.3)
+    for ax in axes[-1]:
+        ax.set_xlabel("Time (s) - first 0.2 s")
+    fig.suptitle(f"STEP 2a - the six accelerometer channels at about {mid:g} Hz ({a.weight})",
+                 fontsize=12, fontweight="bold")
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S2a_six_channels_{tag}.png"), dpi=110); plt.close(fig)
+
+    # 2b: chosen sensor, every class and speed; 2c: time statistics of the whole 5 s
+    groups = sorted(files["group"].unique())
+    fig, axes = plt.subplots(4, len(groups), figsize=(6 * len(groups), 11), squeeze=False)
+    stats = []
+    for i, c in enumerate(CLASSES):
+        for j, g in enumerate(groups):
+            row = files[(files["cls"] == c) & (files["group"] == g)].iloc[0]
+            sig, fr = load_signal(row["file"], a.sensor)
+            rms = np.sqrt(np.mean(sig ** 2))
+            pk = np.max(np.abs(sig))
+            stats.append({"class": c, "speed_group": g, "file_hz": row["hz"], "shaft_hz": round(fr, 2),
+                          "RMS": rms, "peak": pk, "crest_factor": pk / rms,
+                          "kurtosis": kurtosis(sig, fisher=False), "skewness": skew(sig)})
+            m = int(0.5 * FS)
+            ax = axes[i, j]
+            ax.plot(np.arange(m) / FS, sig[:m], color=COLOR[c], lw=0.5)
+            ax.set_title(f"{LABEL[c]} - {row['hz']:g} Hz (RMS {rms:.3f}, kurtosis {stats[-1]['kurtosis']:.1f})",
+                         fontsize=9.5, fontweight="bold")
+            ax.grid(True, alpha=0.3)
+    for j in range(len(groups)):
+        lim = max(abs(np.array(axes[i, j].get_ylim())).max() for i in range(4))
+        for i in range(4):
+            axes[i, j].set_ylim(-lim, lim)
+        axes[-1, j].set_xlabel("Time (s) - first 0.5 s")
+    fig.suptitle(f"STEP 2b - time domain, {a.sensor} ({a.weight}); same scale in each column",
+                 fontsize=12, fontweight="bold")
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S2b_time_domain_{tag}.png"), dpi=110); plt.close(fig)
+    st = pd.DataFrame(stats)
+    st.round(4).to_csv(os.path.join(OUT, f"S2c_time_statistics_{tag}.csv"), index=False)
+    print(f"STEP 2c - time statistics of the whole 5 s ({a.sensor})")
+    print("  class       speed  shaft Hz     RMS    peak   crest  kurtosis  skewness")
+    for _, r in st.iterrows():
+        print(f"  {r['class']:11s} {r['file_hz']:6.2f} {r['shaft_hz']:8.2f} {r['RMS']:7.3f} {r['peak']:7.3f}"
+              f" {r['crest_factor']:7.2f} {r['kurtosis']:9.2f} {r['skewness']:9.2f}")
+
+
+# ============================== STEP 3: frequency domain ==============================
+def step3_fft(files, a, tag):
+    print("\n=================== STEP 3 - FREQUENCY DOMAIN (FFT) ===================")
+    groups = sorted(files["group"].unique())
+    fig, axes = plt.subplots(4, len(groups), figsize=(6 * len(groups), 11), squeeze=False)
+    fig2, axes2 = plt.subplots(1, len(groups), figsize=(6 * len(groups), 4.5), squeeze=False)
+    print("  amplitude at the shaft speed and at its multiples (1x, 2x, 3x):")
+    for j, g in enumerate(groups):
+        for i, c in enumerate(CLASSES):
+            row = files[(files["cls"] == c) & (files["group"] == g)].iloc[0]
+            sig, fr = load_signal(row["file"], a.sensor)
+            f, amp = fft_amplitude(sig, FS)
+            fmax = 6.5 * fr
+            m = (f > 0.5) & (f <= fmax)
+            ax = axes[i, j]
+            ax.plot(f[m], amp[m], color=COLOR[c], lw=0.7)
+            for h in range(1, 7):
+                ax.axvline(h * fr, color="grey", ls=":", lw=0.7)
+            top = amp[m].max()
+            for n_, fac in FACTORS.items():
+                ax.axvline(fac * fr, color=LINE_COL[n_], lw=1.2, alpha=0.8)
+                ax.text(fac * fr, top * 0.95, n_, color=LINE_COL[n_], fontsize=7.5, ha="center", va="top",
+                        bbox=dict(facecolor="white", edgecolor="none", alpha=0.7, pad=1))
+            ax.set_xlim(0, fmax)
+            ax.set_title(f"{LABEL[c]} - {row['hz']:g} Hz (shaft {fr:.2f} Hz)", fontsize=9.5, fontweight="bold")
+            ax.grid(True, alpha=0.3)
+            h = [amp[np.argmin(abs(f - k * fr))] for k in (1, 2, 3)]
+            print(f"  {c:11s} {row['hz']:6.2f} Hz   1x {h[0]:.4f}   2x {h[1]:.4f}   3x {h[2]:.4f}")
+            fw, aw = welch_amplitude_spectrum(sig, FS, n_seg=40)
+            axes2[0, j].semilogy(fw, aw, color=COLOR[c], lw=0.8, label=LABEL[c])
+        axes[-1, j].set_xlabel("Frequency (Hz)  (grey dotted = 1x..6x shaft)")
+        axes2[0, j].set_title(f"about {g:g} Hz", fontsize=10, fontweight="bold")
+        axes2[0, j].set_xlabel("Frequency (Hz)"); axes2[0, j].set_xlim(0, FS / 2); axes2[0, j].grid(True, alpha=0.3)
+    axes2[0, 0].set_ylabel("Amplitude (log)"); axes2[0, 0].legend(fontsize=8)
+    fig.suptitle(f"STEP 3a - FFT, {a.sensor} ({a.weight}); FTF, BSF, BPFO, BPFI marked",
+                 fontsize=12, fontweight="bold")
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S3a_fft_{tag}.png"), dpi=110); plt.close(fig)
+    fig2.suptitle("STEP 3b - spectrum 0-5 kHz (where the bearing resonances are)", fontsize=12, fontweight="bold")
+    fig2.tight_layout(); fig2.savefig(os.path.join(OUT, f"S3b_spectrum_0-5kHz_{tag}.png"), dpi=110); plt.close(fig2)
+
+
+# ============================== STEP 4: VMD ==============================
+def step4_vmd(files, a, tag):
+    print("\n=================== STEP 4 - VMD ===================")
+    centre_frequency_check(files, a, tag)
+    mid = mid_group(files)
+    K, alpha = a.vmd_k, a.vmd_alpha
+    fig, axes = plt.subplots(K, 8, figsize=(26, 2.0 * K + 1.5), squeeze=False)
+    print(f"\nSTEP 4b - VMD K={K}, alpha={alpha:g} (first 1 s, about {mid:g} Hz): centre frequencies in Hz")
+    for j, c in enumerate(CLASSES):
+        row = files[(files["cls"] == c) & (files["group"] == mid)].iloc[0]
+        sig, _ = load_signal(row["file"], a.sensor)
+        x = sig[:FS]
+        modes, om = vmd_decompose(x, K, alpha=alpha)
+        print(f"  {c:11s} " + "  ".join(f"{v * FS:6.0f}" for v in om))
+        n = int(0.1 * FS)
+        for k in range(K):
+            ax = axes[k, 2 * j]
+            ax.plot(np.arange(n) / FS, modes[k, :n], color=COLOR[c], lw=0.6)
+            ax.set_title(f"{LABEL[c]} mode {k + 1} ({om[k] * FS:.0f} Hz)", fontsize=8.5, fontweight="bold")
+            ax.grid(True, alpha=0.3)
+            f, amp = fft_amplitude(modes[k], FS)
+            ax = axes[k, 2 * j + 1]
+            ax.plot(f, amp, color=COLOR[c], lw=0.5)
+            ax.set_xlim(0, FS / 2)
+            ax.set_title("spectrum", fontsize=8.5)
+            ax.grid(True, alpha=0.3)
+        axes[-1, 2 * j].set_xlabel("Time (s)")
+        axes[-1, 2 * j + 1].set_xlabel("Frequency (Hz)")
+    fig.suptitle(f"STEP 4b - VMD modes (K={K}, alpha={alpha:g}), about {mid:g} Hz, {a.sensor} ({a.weight})",
+                 fontsize=12, fontweight="bold")
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S4b_vmd_modes_{tag}.png"), dpi=100); plt.close(fig)
+
+
+# ============================== STEP 5: envelope ==============================
+def step5_envelope(files, a, tag):
+    """VMD first (whole 5 s), the mode with the highest envelope kurtosis, its envelope spectrum."""
+    print("\n=================== STEP 5 - ENVELOPE OF THE BEST VMD MODE ===================")
+    K, alpha = a.vmd_k, a.vmd_alpha
+    groups = sorted(files["group"].unique())
+    fig, axes = plt.subplots(4, len(groups), figsize=(6 * len(groups), 11), squeeze=False)
+    rows = []
+    print(f"  VMD K={K}, alpha={alpha:g}; mode = highest envelope kurtosis; line strength in dB above background")
+    print("  class       speed  mode  centre Hz     FTF   2xBSF    BPFO    BPFI   strongest  expected")
+    for j, g in enumerate(groups):
+        for i, c in enumerate(CLASSES):
+            row = files[(files["cls"] == c) & (files["group"] == g)].iloc[0]
+            sig, fr = load_signal(row["file"], a.sensor)
+            modes, om = vmd_decompose(sig, K, alpha=alpha)
+            envs = [np.abs(hilbert(u - u.mean())) for u in modes]
+            ek = [kurtosis(e, fisher=False) for e in envs]
+            k = int(np.argmax(ek))
+            env = envs[k]
+            f, amp = welch_amplitude_spectrum(env - env.mean(), FS, n_seg=3)
+            fmax = 6.5 * fr
+            m = (f > 1) & (f <= fmax)
+            ax = axes[i, j]
+            ax.plot(f[m], amp[m], color=COLOR[c], lw=0.8)
+            for h in range(1, 7):
+                ax.axvline(h * fr, color="grey", ls=":", lw=0.7)
+            snr = {}
+            top = amp[m].max()
+            for n_, fac in FACTORS.items():
+                f0 = fac * fr * (2 if n_ == "BSF" else 1)            # a ball fault shows at 2 x BSF
+                snr[n_] = line_snr_db(f, amp, f0)
+                ax.axvline(f0, color=LINE_COL[n_], lw=1.2, alpha=0.8)
+                ax.text(f0, top * 0.95, ("2xBSF" if n_ == "BSF" else n_) + f"\n{snr[n_]:.1f} dB", color=LINE_COL[n_],
+                        fontsize=7.5, ha="center", va="top",
+                        bbox=dict(facecolor="white", edgecolor="none", alpha=0.7, pad=1))
+            strongest = max(snr, key=snr.get)
+            ax.set_xlim(0, fmax)
+            ax.set_title(f"{LABEL[c]} - {row['hz']:g} Hz - mode {k + 1} ({om[k] * FS:.0f} Hz)",
+                         fontsize=9.5, fontweight="bold")
+            ax.grid(True, alpha=0.3)
+            exp = EXPECTED[c] or "-"
+            print(f"  {c:11s} {row['hz']:6.2f} {k + 1:5d} {om[k] * FS:10.0f} " +
+                  "".join(f"{snr[n_]:8.1f}" for n_ in FACTORS) + f"   {strongest:9s} {exp}")
+            rows.append({"class": c, "file_hz": row["hz"], "shaft_hz": round(fr, 2), "mode": k + 1,
+                         "centre_hz": round(om[k] * FS), "env_kurtosis": round(ek[k], 2),
+                         **{f"{n_}_dB": round(v, 2) for n_, v in snr.items()},
+                         "strongest": strongest, "expected_from_folder": exp,
+                         "match": (strongest == exp) if EXPECTED[c] else ""})
+        axes[-1, j].set_xlabel("Frequency (Hz)  (grey dotted = shaft multiples)")
+    pd.DataFrame(rows).to_csv(os.path.join(OUT, f"S5_envelope_lines_{tag}.csv"), index=False)
+    fig.suptitle(f"STEP 5 - envelope spectrum of the VMD mode with the highest envelope kurtosis "
+                 f"(K={K}, alpha={alpha:g}), {a.sensor} ({a.weight})", fontsize=12, fontweight="bold")
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S5_envelope_{tag}.png"), dpi=110); plt.close(fig)
+    faults = [r for r in rows if r["expected_from_folder"] != "-"]
+    print(f"  strongest line = the line expected from the folder name in {sum(r['match'] for r in faults)} "
+          f"of {len(faults)} fault files")
+
+
 # ============================== PART A: entropy title ==============================
 def _job_raw(args):
     row, sensor = args
@@ -394,8 +625,9 @@ def _job_raw(args):
 
 
 def part_entropy(files, a, tag):
-    print("\n=================== PART A - ENTROPY (raw signal) ===================")
-    cache = os.path.join(OUT, f"A_entropy_values_{tag}.csv")
+    print("\n=================== STEP 6 - PART A: ENTROPY OF THE RAW SIGNAL ===================")
+    print(f"0.2 s segments: {int(5 / SEG_S)} per file")
+    cache = os.path.join(OUT, f"S6_entropy_values_{tag}.csv")
     with Pool(a.jobs) as pool:
         res = pool.map(_job_raw, [(r, a.sensor) for _, r in files.iterrows()])
     df = pd.DataFrame([r for out, _, _ in res for r in out])
@@ -415,7 +647,7 @@ def part_entropy(files, a, tag):
     rank.insert(0, "rank", range(1, len(rank) + 1))
     allrow = {"rank": "-", "entropy": "all 7", "Fisher": np.nan, **r, "ms_per_segment": sum(ms.values())}
     rank = pd.concat([rank, pd.DataFrame([allrow])], ignore_index=True)
-    rank.round(3).to_csv(os.path.join(OUT, f"A_entropy_ranking_{tag}.csv"), index=False)
+    rank.round(3).to_csv(os.path.join(OUT, f"S6_entropy_ranking_{tag}.csv"), index=False)
 
     print(f"{len(df)} segments ({SEG_S:g} s each). Accuracy in % (time split = unseen data, speed = unseen speed)\n")
     print("  rank entropy   Fisher  kNN time  SVM time  kNN speed  SVM speed  ms/seg")
@@ -445,9 +677,9 @@ def part_entropy(files, a, tag):
     ax.axis("off")
     ax.text(0.02, 0.6, "Dots: segments\n  o low speed\n  s medium speed\n  ^ high speed\n\n"
             "Fisher = between-class /\nwithin-class variance", fontsize=10, va="center")
-    fig.suptitle(f"PART A - entropy of the raw signal per bearing condition | {a.sensor} | {a.weight}",
+    fig.suptitle(f"STEP 6 - entropy of the raw signal per bearing condition | {a.sensor} | {a.weight}",
                  fontsize=12, fontweight="bold")
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"A_boxplots_{tag}.png"), dpi=120); plt.close(fig)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S6_boxplots_{tag}.png"), dpi=120); plt.close(fig)
 
     # ranking bar chart
     r7 = rank[rank["entropy"] != "all 7"]
@@ -459,21 +691,21 @@ def part_entropy(files, a, tag):
     ax.axhline(25, color="grey", ls=":", lw=1); ax.text(len(r7) - 0.5, 26, "chance 25 %", ha="right", fontsize=8)
     ax.set_xticks(xi, r7["entropy"]); ax.set_ylabel("Accuracy (%)"); ax.set_ylim(0, 105)
     ax.legend(fontsize=8); ax.grid(True, axis="y", alpha=0.3)
-    ax.set_title("PART A - accuracy of each entropy alone (4 classes)", fontsize=11, fontweight="bold")
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"A_ranking_{tag}.png"), dpi=130); plt.close(fig)
+    ax.set_title("STEP 6 - accuracy of each entropy alone (4 classes)", fontsize=11, fontweight="bold")
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S6_ranking_{tag}.png"), dpi=130); plt.close(fig)
 
-    plot_confusion(*preds[best], f"PART A - {best} alone, SVM, time split",
-                   os.path.join(OUT, f"A_confusion_{best}_{tag}.png"))
+    plot_confusion(*preds[best], f"STEP 6 - {best} alone, SVM, time split",
+                   os.path.join(OUT, f"S6_confusion_{best}_{tag}.png"))
     return rank
 
 
 # ============================== PART B: VMD title ==============================
 def centre_frequency_check(files, a, tag):
-    """STEP 2B: centre frequencies for K = 2..10 (Wang et al. 2015). When K is too large two modes get
+    """STEP 4a: centre frequencies for K = 2..10 (Wang et al. 2015). When K is too large two modes get
     centre frequencies very close together (over-decomposition)."""
     Ks = list(range(2, 11))
     fig, axes = plt.subplots(1, 4, figsize=(17, 4.2), sharey=True)
-    print("\nSTEP 2B - centre-frequency check (first 1 s, medium speed, alpha 2000)")
+    print("\nSTEP 4a - VMD centre-frequency check (first 1 s, medium speed, alpha 2000)")
     print("  smallest gap between neighbouring centre frequencies (Hz):")
     print("  class       " + "".join(f"K={k:<5d}" for k in Ks))
     mid = sorted(files["group"].unique())[len(files["group"].unique()) // 2]
@@ -491,9 +723,9 @@ def centre_frequency_check(files, a, tag):
         ax.set_title(f"{LABEL[c]} ({row['hz']:g} Hz)", fontsize=10, fontweight="bold")
         ax.set_xlabel("K"); ax.grid(True, alpha=0.3)
     axes[0].set_ylabel("Centre frequency (Hz)")
-    fig.suptitle("STEP 2B - VMD centre frequencies for K = 2..10 (close neighbours = too many modes)",
+    fig.suptitle("STEP 4a - VMD centre frequencies for K = 2..10 (close neighbours = too many modes)",
                  fontsize=11, fontweight="bold")
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"B_centre_frequencies_{tag}.png"), dpi=120); plt.close(fig)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S4a_centre_frequencies_{tag}.png"), dpi=120); plt.close(fig)
 
 
 def _job_vmd(args):
@@ -509,7 +741,7 @@ def _job_vmd(args):
 
 
 def vmd_features(files, a, tag):
-    """STEP 2B: VMD + 7 entropies per mode for every (K, alpha); one cache file per setting (resumable)."""
+    """STEP 7a: VMD + 7 entropies per mode for every (K, alpha); one cache file per setting (resumable)."""
     allv = []
     for K in a.k:
         for alpha in a.alpha:
@@ -529,9 +761,8 @@ def vmd_features(files, a, tag):
 
 
 def part_vmd(files, a, tag):
-    print("\n=================== PART B - VMD + ENTROPY ===================")
-    centre_frequency_check(files, a, tag)
-    print("\nSTEP 2B - VMD of every segment, then the 7 entropies of every mode")
+    print("\n=================== STEP 7 - PART B: VMD + ENTROPY ===================")
+    print("\nSTEP 7a - VMD of every segment, then the 7 entropies of every mode")
     V = vmd_features(files, a, tag)
 
     rows, preds, mode_acc = [], {}, {}
@@ -548,9 +779,9 @@ def part_vmd(files, a, tag):
             mode_acc[(K, alpha, e, "cf")] = d.groupby("mode")["centre_hz"].median().to_numpy()
     acc = pd.DataFrame(rows).sort_values(["SVM_time", "SVM_speed", "K"], ascending=[False, False, True])
     acc.insert(0, "rank", range(1, len(acc) + 1))
-    acc.round(2).to_csv(os.path.join(OUT, f"B_combination_accuracy_{tag}.csv"), index=False)
+    acc.round(2).to_csv(os.path.join(OUT, f"S7_combination_accuracy_{tag}.csv"), index=False)
 
-    print("\nSTEP 4B - accuracy (%) of every VMD + entropy combination, SVM time split")
+    print("\nSTEP 7b - accuracy (%) of every VMD + entropy combination, SVM time split")
     piv = acc.pivot_table(index=["K", "alpha"], columns="entropy", values="SVM_time")[ENT_KEYS]
     print("  K  alpha " + "".join(f"{e:>9s}" for e in ENT_KEYS))
     for (K, alpha), r in piv.iterrows():
@@ -573,21 +804,21 @@ def part_vmd(files, a, tag):
     ax.set_xticks(range(len(ENT_KEYS)), ENT_KEYS)
     ax.set_yticks(range(len(piv)), [f"K={k}, a={al:g}" for k, al in piv.index])
     fig.colorbar(im, ax=ax, label="Accuracy (%)")
-    ax.set_title("STEP 4B - accuracy of VMD + entropy combinations (SVM, time split)", fontsize=11, fontweight="bold")
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"B_accuracy_heatmap_{tag}.png"), dpi=130); plt.close(fig)
+    ax.set_title("STEP 7b - accuracy of VMD + entropy combinations (SVM, time split)", fontsize=11, fontweight="bold")
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S7_accuracy_heatmap_{tag}.png"), dpi=130); plt.close(fig)
 
-    # STEP 5B: confusion matrix of the winner
-    pct = plot_confusion(*preds[(K, alpha, e)], f"STEP 5B - VMD K={K}, alpha={alpha:g} + {e}, SVM, time split",
-                         os.path.join(OUT, f"B_confusion_winner_{tag}.png"))
-    print("\nSTEP 5B - per class (correctly identified, time split):")
+    # STEP 7c: confusion matrix of the winner
+    pct = plot_confusion(*preds[(K, alpha, e)], f"STEP 7c - VMD K={K}, alpha={alpha:g} + {e}, SVM, time split",
+                         os.path.join(OUT, f"S7_confusion_winner_{tag}.png"))
+    print("\nSTEP 7c - per class (correctly identified, time split):")
     for i, c in enumerate(CLASSES):
         print(f"  {LABEL[c]:11s} {pct[i, i]:5.0f} %")
 
-    # STEP 6B: envelope spectrum of the most useful mode
+    # STEP 7d: envelope spectrum of the most useful mode
     m_acc = mode_acc[(K, alpha, e)]
     best_mode = int(np.argmax(m_acc))
     cf = mode_acc[(K, alpha, e, "cf")]
-    print(f"\nSTEP 6B - accuracy of each mode alone ({e}, SVM time split): " +
+    print(f"\nSTEP 7d - accuracy of each mode alone ({e}, SVM time split): " +
           ", ".join(f"mode {m + 1} ({cf[m]:.0f} Hz) {v:.0f} %" for m, v in enumerate(m_acc)))
     print(f"  most useful mode: {best_mode + 1} (about {cf[best_mode]:.0f} Hz)")
     envelope_check(files, a, tag, K, alpha, best_mode)
@@ -595,7 +826,7 @@ def part_vmd(files, a, tag):
 
 
 def envelope_check(files, a, tag, K, alpha, mode):
-    """STEP 6B: VMD of the whole 5 s file (medium speed), envelope spectrum of the chosen mode, fault lines."""
+    """STEP 7d: VMD of the whole 5 s file (medium speed), envelope spectrum of the chosen mode, fault lines."""
     mid = sorted(files["group"].unique())[len(files["group"].unique()) // 2]
     fig, axes = plt.subplots(4, 1, figsize=(14, 12))
     print(f"  envelope spectrum line strength (dB above the local background), mode {mode + 1}, medium speed:")
@@ -627,36 +858,44 @@ def envelope_check(files, a, tag, K, alpha, mode):
                      f"{mode + 1} (centre {om[mode] * FS:.0f} Hz)", fontsize=10, fontweight="bold")
         ax.grid(True, alpha=0.3)
     axes[-1].set_xlabel("Frequency (Hz)   (grey dotted = shaft speed multiples)")
-    fig.suptitle(f"STEP 6B - fault frequencies in the winner's mode (VMD K={K}, alpha={alpha:g})",
+    fig.suptitle(f"STEP 7d - fault frequencies in the winner's mode (VMD K={K}, alpha={alpha:g})",
                  fontsize=12, fontweight="bold")
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"B_envelope_check_{tag}.png"), dpi=120); plt.close(fig)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S7_envelope_check_{tag}.png"), dpi=120); plt.close(fig)
 
 
 # ============================== main ==============================
 def main():
     ap = argparse.ArgumentParser(description="VMD + entropy bearing fault study on MaFaulDa.")
     ap.add_argument("--root", default="test", help="folder with the normal and underhang folders")
-    ap.add_argument("--part", default="both", choices=["entropy", "vmd", "both"])
+    ap.add_argument("--part", default="all", choices=["signal", "entropy", "vmd", "all"])
     ap.add_argument("--weight", default="0g", choices=["0g", "6g", "20g", "35g"])
     ap.add_argument("--sensor", default="UH_radial", choices=list(SENSORS))
     ap.add_argument("--speeds", type=float, nargs="+", default=[13, 25, 51])
     ap.add_argument("--k", type=int, nargs="+", default=[4, 6, 8])
     ap.add_argument("--alpha", type=float, nargs="+", default=[1000, 2000, 5000])
+    ap.add_argument("--vmd-k", type=int, default=6, help="VMD modes for steps 4-5")
+    ap.add_argument("--vmd-alpha", type=float, default=1000, help="VMD alpha for steps 4-5")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     a = ap.parse_args()
 
     os.makedirs(os.path.join(OUT, "cache"), exist_ok=True)
     tag = f"{a.sensor}_{a.weight}"
     files = select_files(a.root, a.weight, a.speeds)
-    print(f"STEP 1 - {len(files)} files, sensor {a.sensor}, weight {a.weight}, {SEG_S:g} s segments at {FS} Hz")
+    print(f"STEP 1 - {len(files)} files, sensor {a.sensor}, weight {a.weight}, healthy class = {LABEL['normal']}, "
+          f"{FS} Hz")
     for _, r in files.iterrows():
         print(f"  {r['cls']:11s} target {r['group']:>4g} Hz -> {os.path.relpath(r['file'], a.root)}")
 
-    rank = part_entropy(files, a, tag) if a.part in ("entropy", "both") else None
-    acc = part_vmd(files, a, tag) if a.part in ("vmd", "both") else None
+    if a.part in ("signal", "all"):
+        step2_time(files, a, tag)
+        step3_fft(files, a, tag)
+        step4_vmd(files, a, tag)
+        step5_envelope(files, a, tag)
+    rank = part_entropy(files, a, tag) if a.part in ("entropy", "all") else None
+    acc = part_vmd(files, a, tag) if a.part in ("vmd", "all") else None
 
     if rank is not None and acc is not None:
-        print("\n=================== STEP 5 - ENTROPY ALONE vs VMD + ENTROPY ===================")
+        print("\n=================== STEP 8 - ENTROPY ALONE vs VMD + ENTROPY ===================")
         print("  method                                     SVM time  SVM speed  kNN time  kNN speed")
         best = rank.iloc[0]
         lines = [(f"Part A: {best['entropy']} alone (raw)", best),
@@ -669,7 +908,7 @@ def main():
         for n, r in lines:
             print(f"  {n:42s} {r['SVM_time']:8.0f}  {r['SVM_speed']:9.0f}  {r['kNN_time']:8.0f}  {r['kNN_speed']:9.0f}")
         pd.DataFrame([{"method": n, **{k: r[k] for k in ("SVM_time", "SVM_speed", "kNN_time", "kNN_speed")}}
-                      for n, r in lines]).round(1).to_csv(os.path.join(OUT, f"comparison_{tag}.csv"), index=False)
+                      for n, r in lines]).round(1).to_csv(os.path.join(OUT, f"S8_comparison_{tag}.csv"), index=False)
     print(f"\nAll tables and figures are in {os.path.abspath(OUT)}")
 
 
