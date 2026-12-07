@@ -82,13 +82,13 @@ STEP 4b - VMD K=6, alpha=1000 (first 1 s, about 25 Hz): centre frequencies in Hz
 
   rank entropy   Fisher  kNN time  SVM time  kNN speed  SVM speed  ms/seg
      1 DispEn      0.58       63        70         35         37     0.4
-     2 FuzzyEn     0.50       67        70         31         30    24.7
-     3 SpecEn      1.85       59        64         45         51     0.5
+     2 FuzzyEn     0.50       67        70         31         30    24.6
+     3 SpecEn      1.85       59        64         45         51     0.6
      4 PermEn      1.93       60        63         26         22     0.4
-     5 ApEn        0.41       57        61         33         22    14.6
-     6 SampEn      0.38       52        53         25         24    10.0
-     7 ShanEn      0.46       42        32         39         31     0.1
-     - all 7        nan       98        98         66         72    50.6
+     5 ApEn        0.41       57        61         33         22    16.0
+     6 SampEn      0.38       52        53         25         24    11.1
+     7 ShanEn      0.46       42        32         39         31     0.2
+     - all 7        nan       98        98         66         72    53.3
 
   BEST SINGLE ENTROPY: DispEn
 
@@ -141,10 +141,42 @@ STEP 7d - accuracy of each mode alone (DispEn, SVM time split): mode 1 (91 Hz) 7
   outer_race   25.04        5.1     4.1     3.9     4.1
   ball_fault   24.64        5.5    -1.3    12.5     6.9
 
+=================== STEP 7e - VMD + ENVELOPE + ENTROPY ===================
+  K=4 alpha=1000: loaded from cache
+  K=4 alpha=2000: loaded from cache
+  K=4 alpha=5000: loaded from cache
+  K=6 alpha=1000: loaded from cache
+  K=6 alpha=2000: loaded from cache
+  K=6 alpha=5000: loaded from cache
+  K=8 alpha=1000: loaded from cache
+  K=8 alpha=2000: loaded from cache
+  K=8 alpha=5000: loaded from cache
+  accuracy (%), SVM time split
+  K  alpha    SampEn     ApEn  FuzzyEn   PermEn   DispEn   SpecEn   ShanEn
+  4  1000         86       88       90       82       88       86       40
+  4  2000         84       80       82       71       80       68       38
+  4  5000         74       68       73       66       70       55       32
+  6  1000         82       82       88       77       84       78       40
+  6  2000         82       83       88       71       83       73       39
+  6  5000         79       80       80       68       76       75       30
+  8  1000         80       82       88       79       81       88       38
+  8  2000         86       85       91       62       88       87       36
+  8  5000         85       84       86       68       82       79       37
+
+  TOP 5 (time split / unseen speed, SVM and k-NN):
+   1. VMD K=8 alpha=2000 + envelope + FuzzyEn  SVM 91 % / 44 %   kNN 92 % / 44 %
+   2. VMD K=4 alpha=1000 + envelope + FuzzyEn  SVM 90 % / 43 %   kNN 86 % / 44 %
+   3. VMD K=8 alpha=1000 + envelope + SpecEn   SVM 88 % / 56 %   kNN 83 % / 51 %
+   4. VMD K=8 alpha=1000 + envelope + FuzzyEn  SVM 88 % / 56 %   kNN 87 % / 48 %
+   5. VMD K=6 alpha=2000 + envelope + FuzzyEn  SVM 88 % / 48 %   kNN 88 % / 48 %
+
+  MOST ACCURATE: VMD K=8, alpha=2000 + envelope + FuzzyEn; per class: Normal 93 %, Cage 80 %, Outer race 100 %, Ball 90 %
+
 =================== STEP 8 - ENTROPY ALONE vs VMD + ENTROPY ===================
-  method                                     SVM time  SVM speed  kNN time  kNN speed
-  Part A: DispEn alone (raw)                       70         37        63         35
-  Part A: all 7 entropies (raw)                    98         72        98         66
-  Part B: VMD K=6 a=1000 + DispEn                  98         71        98         71
+  method                                           SVM time  SVM speed  kNN time  kNN speed
+  Part A: DispEn alone (raw)                             70         37        63         35
+  Part A: all 7 entropies (raw)                          98         72        98         66
+  Part B: VMD K=6 a=1000 + DispEn                        98         71        98         71
+  VMD K=8 a=2000 + envelope + FuzzyEn                    91         44        92         44
 
 All tables and figures are in /home/user/fyp2/study_results

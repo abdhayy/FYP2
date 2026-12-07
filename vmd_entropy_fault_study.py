@@ -20,7 +20,8 @@ FLOW
   STEP 6  PART A (entropy title): 7 entropies of the raw signal in 0.2 s segments, ranked by Fisher score,
           accuracy alone (k-NN + SVM), accuracy at an unseen speed and computing time
   STEP 7  PART B (VMD title): VMD (every K and alpha) -> each entropy of every mode -> accuracy of every
-          "VMD + entropy" combination; confusion matrix of the winner; envelope check of its best mode
+          "VMD + entropy" combination; confusion matrix of the winner; envelope check of its best mode;
+          7e: the same with VMD -> envelope of every mode -> entropy (VMD + envelope + entropy)
   STEP 8  comparison: entropy alone (Part A) vs VMD + entropy (Part B)
 
 HOW ACCURACY IS TESTED (both parts)
@@ -94,6 +95,7 @@ ENT_KEYS = ["SampEn", "ApEn", "FuzzyEn", "PermEn", "DispEn", "SpecEn", "ShanEn"]
 EN_M, EN_R, FUZZY_N, FUZZY_ROWS = 2, 0.2, 2, 1500
 PERM_ORDER, DISP_M, DISP_C, SHANNON_BINS = 5, 2, 6, 32
 KNN_K = 5
+ENV_DEC = 4                        # envelope of a VMD mode is decimated 10 kHz -> 2.5 kHz before the entropies
 OUT = "study_results"
 
 
@@ -729,30 +731,36 @@ def centre_frequency_check(files, a, tag):
 
 
 def _job_vmd(args):
-    row, sensor, K, alpha = args
+    """env=False: entropy of every VMD mode.  env=True: entropy of the ENVELOPE of every VMD mode
+    (Hilbert envelope, decimated 4x to 2.5 kHz; it keeps the fault repetition rates, < 1.25 kHz)."""
+    row, sensor, K, alpha, env = args
     sig, fr = load_signal(row["file"], sensor)
     out = []
     for i, s in enumerate(segments(sig)):
         modes, om = vmd_decompose(s, K, alpha=alpha)
         for m in range(K):
+            x = modes[m]
+            if env:
+                e = np.abs(hilbert(x - x.mean()))
+                x = decimate(e - e.mean(), ENV_DEC)
             out.append({"cls": row["cls"], "group": row["group"], "hz": row["hz"], "seg": i, "K": K,
-                        "alpha": alpha, "mode": m + 1, "centre_hz": om[m] * FS, **seven_entropies(modes[m])})
+                        "alpha": alpha, "mode": m + 1, "centre_hz": om[m] * FS, **seven_entropies(x)})
     return out
 
 
-def vmd_features(files, a, tag):
-    """STEP 7a: VMD + 7 entropies per mode for every (K, alpha); one cache file per setting (resumable)."""
+def vmd_features(files, a, tag, env=False):
+    """STEP 7a / 7e: VMD (+ envelope) + 7 entropies per mode for every (K, alpha); one cache file per setting."""
     allv = []
     for K in a.k:
         for alpha in a.alpha:
-            path = os.path.join(OUT, "cache", f"B_vmd_K{K}_a{alpha:g}_{tag}.csv")
+            path = os.path.join(OUT, "cache", f"B_vmd{'env' if env else ''}_K{K}_a{alpha:g}_{tag}.csv")
             if os.path.exists(path):
                 d = pd.read_csv(path)
                 print(f"  K={K} alpha={alpha:g}: loaded from cache")
             else:
                 t0 = time.time()
                 with Pool(a.jobs) as pool:
-                    res = pool.map(_job_vmd, [(r, a.sensor, K, alpha) for _, r in files.iterrows()])
+                    res = pool.map(_job_vmd, [(r, a.sensor, K, alpha, env) for _, r in files.iterrows()])
                 d = pd.DataFrame([r for out in res for r in out])
                 d.to_csv(path, index=False)
                 print(f"  K={K} alpha={alpha:g}: done in {time.time() - t0:.0f} s")
@@ -764,23 +772,8 @@ def part_vmd(files, a, tag):
     print("\n=================== STEP 7 - PART B: VMD + ENTROPY ===================")
     print("\nSTEP 7a - VMD of every segment, then the 7 entropies of every mode")
     V = vmd_features(files, a, tag)
-
-    rows, preds, mode_acc = [], {}, {}
-    for (K, alpha), d in V.groupby(["K", "alpha"]):
-        d = d.sort_values(["cls", "group", "seg", "mode"])
-        key = d[d["mode"] == 1][["cls", "group", "seg"]]
-        y, seg, grp = key["cls"].to_numpy(), key["seg"].to_numpy(), key["group"].to_numpy()
-        for e in ENT_KEYS:
-            X = d[e].to_numpy().reshape(len(y), K)                    # one row = entropy of mode 1..K
-            r, p = evaluate(X, y, seg, grp)
-            rows.append({"K": K, "alpha": alpha, "entropy": e, **r})
-            preds[(K, alpha, e)] = p
-            mode_acc[(K, alpha, e)] = [evaluate(X[:, [m]], y, seg, grp)[0]["SVM_time"] for m in range(K)]
-            mode_acc[(K, alpha, e, "cf")] = d.groupby("mode")["centre_hz"].median().to_numpy()
-    acc = pd.DataFrame(rows).sort_values(["SVM_time", "SVM_speed", "K"], ascending=[False, False, True])
-    acc.insert(0, "rank", range(1, len(acc) + 1))
+    acc, preds, mode_acc = evaluate_combinations(V)
     acc.round(2).to_csv(os.path.join(OUT, f"S7_combination_accuracy_{tag}.csv"), index=False)
-
     print("\nSTEP 7b - accuracy (%) of every VMD + entropy combination, SVM time split")
     piv = acc.pivot_table(index=["K", "alpha"], columns="entropy", values="SVM_time")[ENT_KEYS]
     print("  K  alpha " + "".join(f"{e:>9s}" for e in ENT_KEYS))
@@ -794,18 +787,8 @@ def part_vmd(files, a, tag):
     K, alpha, e = int(win["K"]), float(win["alpha"]), win["entropy"]
     print(f"\n  MOST ACCURATE COMBINATION: VMD K={K}, alpha={alpha:g} + {e}")
 
-    # heat map
-    fig, ax = plt.subplots(figsize=(10, 0.5 * len(piv) + 2))
-    im = ax.imshow(piv.to_numpy(), cmap="viridis", vmin=25, vmax=100, aspect="auto")
-    for i in range(piv.shape[0]):
-        for j in range(piv.shape[1]):
-            v = piv.iloc[i, j]
-            ax.text(j, i, f"{v:.0f}", ha="center", va="center", color="white" if v < 70 else "black", fontsize=9)
-    ax.set_xticks(range(len(ENT_KEYS)), ENT_KEYS)
-    ax.set_yticks(range(len(piv)), [f"K={k}, a={al:g}" for k, al in piv.index])
-    fig.colorbar(im, ax=ax, label="Accuracy (%)")
-    ax.set_title("STEP 7b - accuracy of VMD + entropy combinations (SVM, time split)", fontsize=11, fontweight="bold")
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"S7_accuracy_heatmap_{tag}.png"), dpi=130); plt.close(fig)
+    heatmap(piv, "STEP 7b - accuracy of VMD + entropy combinations (SVM, time split)",
+            os.path.join(OUT, f"S7_accuracy_heatmap_{tag}.png"))
 
     # STEP 7c: confusion matrix of the winner
     pct = plot_confusion(*preds[(K, alpha, e)], f"STEP 7c - VMD K={K}, alpha={alpha:g} + {e}, SVM, time split",
@@ -822,6 +805,66 @@ def part_vmd(files, a, tag):
           ", ".join(f"mode {m + 1} ({cf[m]:.0f} Hz) {v:.0f} %" for m, v in enumerate(m_acc)))
     print(f"  most useful mode: {best_mode + 1} (about {cf[best_mode]:.0f} Hz)")
     envelope_check(files, a, tag, K, alpha, best_mode)
+    acc_env = part_vmd_envelope(files, a, tag)
+    return acc, acc_env
+
+
+def evaluate_combinations(V):
+    """Accuracy of every (K, alpha, entropy) combination; feature vector = that entropy of mode 1..K."""
+    rows, preds, mode_acc = [], {}, {}
+    for (K, alpha), d in V.groupby(["K", "alpha"]):
+        d = d.sort_values(["cls", "group", "seg", "mode"])
+        key = d[d["mode"] == 1][["cls", "group", "seg"]]
+        y, seg, grp = key["cls"].to_numpy(), key["seg"].to_numpy(), key["group"].to_numpy()
+        for e in ENT_KEYS:
+            X = d[e].to_numpy().reshape(len(y), K)                    # one row = entropy of mode 1..K
+            r, p = evaluate(X, y, seg, grp)
+            rows.append({"K": K, "alpha": alpha, "entropy": e, **r})
+            preds[(K, alpha, e)] = p
+            mode_acc[(K, alpha, e)] = [evaluate(X[:, [m]], y, seg, grp)[0]["SVM_time"] for m in range(K)]
+            mode_acc[(K, alpha, e, "cf")] = d.groupby("mode")["centre_hz"].median().to_numpy()
+    acc = pd.DataFrame(rows).sort_values(["SVM_time", "SVM_speed", "K"], ascending=[False, False, True])
+    acc.insert(0, "rank", range(1, len(acc) + 1))
+    return acc, preds, mode_acc
+
+
+def heatmap(piv, title, path):
+    fig, ax = plt.subplots(figsize=(10, 0.5 * len(piv) + 2))
+    im = ax.imshow(piv.to_numpy(), cmap="viridis", vmin=25, vmax=100, aspect="auto")
+    for i in range(piv.shape[0]):
+        for j in range(piv.shape[1]):
+            v = piv.iloc[i, j]
+            ax.text(j, i, f"{v:.0f}", ha="center", va="center", color="white" if v < 70 else "black", fontsize=9)
+    ax.set_xticks(range(len(ENT_KEYS)), ENT_KEYS)
+    ax.set_yticks(range(len(piv)), [f"K={k}, a={al:g}" for k, al in piv.index])
+    fig.colorbar(im, ax=ax, label="Accuracy (%)")
+    ax.set_title(title, fontsize=11, fontweight="bold")
+    fig.tight_layout(); fig.savefig(path, dpi=130); plt.close(fig)
+
+
+def part_vmd_envelope(files, a, tag):
+    """STEP 7e: VMD -> envelope of every mode -> entropy of every envelope -> classifier."""
+    print("\n=================== STEP 7e - VMD + ENVELOPE + ENTROPY ===================")
+    V = vmd_features(files, a, tag, env=True)
+    acc, preds, _ = evaluate_combinations(V)
+    acc.round(2).to_csv(os.path.join(OUT, f"S7e_env_combination_accuracy_{tag}.csv"), index=False)
+    piv = acc.pivot_table(index=["K", "alpha"], columns="entropy", values="SVM_time")[ENT_KEYS]
+    print("  accuracy (%), SVM time split")
+    print("  K  alpha " + "".join(f"{e:>9s}" for e in ENT_KEYS))
+    for (K, alpha), r in piv.iterrows():
+        print(f"  {K:<2d} {alpha:<6g}" + "".join(f"{v:9.0f}" for v in r))
+    print("\n  TOP 5 (time split / unseen speed, SVM and k-NN):")
+    for _, r in acc.head(5).iterrows():
+        print(f"   {r['rank']}. VMD K={r['K']} alpha={r['alpha']:g} + envelope + {r['entropy']:8s} SVM {r['SVM_time']:.0f} %"
+              f" / {r['SVM_speed']:.0f} %   kNN {r['kNN_time']:.0f} % / {r['kNN_speed']:.0f} %")
+    heatmap(piv, "STEP 7e - accuracy of VMD + envelope + entropy (SVM, time split)",
+            os.path.join(OUT, f"S7e_env_accuracy_heatmap_{tag}.png"))
+    w = acc.iloc[0]
+    K, alpha, e = int(w["K"]), float(w["alpha"]), w["entropy"]
+    pct = plot_confusion(*preds[(K, alpha, e)], f"STEP 7e - VMD K={K}, alpha={alpha:g} + envelope + {e}",
+                         os.path.join(OUT, f"S7e_env_confusion_winner_{tag}.png"))
+    print(f"\n  MOST ACCURATE: VMD K={K}, alpha={alpha:g} + envelope + {e}; per class: " +
+          ", ".join(f"{LABEL[c]} {pct[i, i]:.0f} %" for i, c in enumerate(CLASSES)))
     return acc
 
 
@@ -892,21 +935,23 @@ def main():
         step4_vmd(files, a, tag)
         step5_envelope(files, a, tag)
     rank = part_entropy(files, a, tag) if a.part in ("entropy", "all") else None
-    acc = part_vmd(files, a, tag) if a.part in ("vmd", "all") else None
+    acc, acc_env = part_vmd(files, a, tag) if a.part in ("vmd", "all") else (None, None)
 
     if rank is not None and acc is not None:
         print("\n=================== STEP 8 - ENTROPY ALONE vs VMD + ENTROPY ===================")
-        print("  method                                     SVM time  SVM speed  kNN time  kNN speed")
+        print("  method                                           SVM time  SVM speed  kNN time  kNN speed")
         best = rank.iloc[0]
         lines = [(f"Part A: {best['entropy']} alone (raw)", best),
                  ("Part A: all 7 entropies (raw)", rank[rank["entropy"] == "all 7"].iloc[0])]
         w = acc.iloc[0]
         lines.append((f"Part B: VMD K={w['K']} a={w['alpha']:g} + {w['entropy']}", w))
+        we = acc_env.iloc[0]
+        lines.append((f"VMD K={we['K']} a={we['alpha']:g} + envelope + {we['entropy']}", we))
         same = acc[acc["entropy"] == best["entropy"]].iloc[0]
         if same["entropy"] != w["entropy"]:
             lines.append((f"Part B: VMD K={same['K']} a={same['alpha']:g} + {same['entropy']}", same))
         for n, r in lines:
-            print(f"  {n:42s} {r['SVM_time']:8.0f}  {r['SVM_speed']:9.0f}  {r['kNN_time']:8.0f}  {r['kNN_speed']:9.0f}")
+            print(f"  {n:48s} {r['SVM_time']:8.0f}  {r['SVM_speed']:9.0f}  {r['kNN_time']:8.0f}  {r['kNN_speed']:9.0f}")
         pd.DataFrame([{"method": n, **{k: r[k] for k in ("SVM_time", "SVM_speed", "kNN_time", "kNN_speed")}}
                       for n, r in lines]).round(1).to_csv(os.path.join(OUT, f"S8_comparison_{tag}.csv"), index=False)
     print(f"\nAll tables and figures are in {os.path.abspath(OUT)}")
