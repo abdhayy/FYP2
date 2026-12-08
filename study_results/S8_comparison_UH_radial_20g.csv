@@ -1,0 +1,6 @@
+method,SVM_time,SVM_speed,kNN_time,kNN_speed
+Part A: ApEn alone (raw),79.2,21.0,85.0,24.0
+Part A: all 7 entropies (raw),90.8,34.7,94.2,33.7
+Part B: VMD K=8 a=2000 + PermEn,90.8,52.7,87.5,50.0
+VMD K=6 a=5000 + envelope + ApEn,87.5,50.3,81.7,52.7
+Part B: VMD K=8 a=1000 + ApEn,90.0,30.7,86.7,42.7

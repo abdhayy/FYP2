@@ -1,0 +1,183 @@
+STEP 1 - 12 files, sensor UH_radial, weight 20g, healthy class = Imbalance 20g, 10000 Hz
+  normal      target   13 Hz -> imbalance/20g/13.312.csv
+  normal      target   25 Hz -> imbalance/20g/24.7808.csv
+  normal      target   51 Hz -> imbalance/20g/50.7904.csv
+  cage_fault  target   13 Hz -> underhang/underhang/cage_fault/20g/13.312.csv
+  cage_fault  target   25 Hz -> underhang/underhang/cage_fault/20g/25.3952.csv
+  cage_fault  target   51 Hz -> underhang/underhang/cage_fault/20g/50.7904.csv
+  outer_race  target   13 Hz -> underhang/underhang/outer_race/20g/12.9024.csv
+  outer_race  target   25 Hz -> underhang/underhang/outer_race/20g/24.3712.csv
+  outer_race  target   51 Hz -> underhang/underhang/outer_race/20g/51.2.csv
+  ball_fault  target   13 Hz -> underhang/underhang/ball_fault/20g/13.1072.csv
+  ball_fault  target   25 Hz -> underhang/underhang/ball_fault/20g/25.1904.csv
+  ball_fault  target   51 Hz -> underhang/underhang/ball_fault/20g/50.5856.csv
+
+=================== STEP 2 - TIME DOMAIN ===================
+STEP 2c - time statistics of the whole 5 s (UH_radial)
+  class       speed  shaft Hz     RMS    peak   crest  kurtosis  skewness
+  normal       13.31    13.07   0.103   0.592    5.77      3.73     -0.02
+  normal       24.78    24.17   0.606   1.692    2.79      1.68      0.16
+  normal       50.79    49.65   1.308   4.569    3.49      2.01      0.08
+  cage_fault   13.31    12.95   0.103   0.692    6.72      3.83     -0.07
+  cage_fault   25.40    24.75   0.588   1.604    2.73      1.75      0.08
+  cage_fault   50.79    49.55   1.424   4.768    3.35      2.18      0.17
+  outer_race   12.90    12.60   0.128   0.610    4.77      3.30      0.16
+  outer_race   24.37    23.88   0.629   1.644    2.62      1.75      0.16
+  outer_race   51.20    50.00   1.401   5.436    3.88      2.23      0.09
+  ball_fault   13.11    12.87   0.277   1.619    5.85      3.31      0.03
+  ball_fault   25.19    24.68   1.216   5.267    4.33      3.12      0.05
+  ball_fault   50.59    49.42   3.626  16.739    4.62      3.60      0.25
+
+=================== STEP 3 - FREQUENCY DOMAIN (FFT) ===================
+  amplitude at the shaft speed and at its multiples (1x, 2x, 3x):
+  normal       13.31 Hz   1x 0.0068   2x 0.0301   3x 0.0152
+  cage_fault   13.31 Hz   1x 0.0122   2x 0.0206   3x 0.0065
+  outer_race   12.90 Hz   1x 0.0176   2x 0.0218   3x 0.0080
+  ball_fault   13.11 Hz   1x 0.0209   2x 0.0312   3x 0.0105
+  normal       24.78 Hz   1x 0.8212   2x 0.0534   3x 0.0456
+  cage_fault   25.40 Hz   1x 0.7768   2x 0.0289   3x 0.0052
+  outer_race   24.37 Hz   1x 0.7751   2x 0.0604   3x 0.0552
+  ball_fault   25.19 Hz   1x 0.7162   2x 0.0519   3x 0.0132
+  normal       50.79 Hz   1x 1.6465   2x 0.0461   3x 0.0205
+  cage_fault   50.79 Hz   1x 1.6311   2x 0.0662   3x 0.0773
+  outer_race   51.20 Hz   1x 1.7835   2x 0.0642   3x 0.1325
+  ball_fault   50.59 Hz   1x 1.6422   2x 0.0640   3x 0.0569
+
+=================== STEP 4 - VMD ===================
+
+STEP 4a - VMD centre-frequency check (first 1 s, medium speed, alpha 2000)
+  smallest gap between neighbouring centre frequencies (Hz):
+  class       K=2    K=3    K=4    K=5    K=6    K=7    K=8    K=9    K=10   
+  normal      451    417    405    218    160    146    145    144    144    
+  cage_fault  458    411    310    222    207    206    201    164    162    
+  outer_race  981    316    301    299    272    262    147    145    143    
+  ball_fault  810    252    228    222    112    112    107    107    86     
+
+STEP 4b - VMD K=6, alpha=1000 (first 1 s, about 25 Hz): centre frequencies in Hz
+  normal          25     387     614     949    1347    2226
+  cage_fault      25     250     489     941    1220    2265
+  outer_race      24     331     922    1205    1526    2246
+  ball_fault      25     253     481     974    1202    2170
+
+=================== STEP 5 - ENVELOPE OF THE BEST VMD MODE ===================
+  VMD K=6, alpha=1000; mode = highest envelope kurtosis; line strength in dB above background
+  class       speed  mode  centre Hz     FTF   2xBSF    BPFO    BPFI   strongest  expected
+  normal       13.31     6       2082      0.2     2.4     7.5     7.8   BPFI      -
+  cage_fault   13.31     4        994      3.4     2.1    11.7     6.1   BPFO      FTF
+  outer_race   12.90     4       1177      2.5     0.6     8.5     3.2   BPFO      BPFO
+  ball_fault   13.11     6       1427      0.8     2.7     2.6     5.6   BPFI      BSF
+  normal       24.78     3        634      1.1     4.7    -5.2    12.7   BPFI      -
+  cage_fault   25.40     6       2250      0.9     3.6    14.6     4.9   BPFO      FTF
+  outer_race   24.37     1         24     -3.8    -5.3    17.2    18.5   BPFI      BPFO
+  ball_fault   25.19     1         25     -4.5    32.0    17.6    13.2   BSF       BSF
+  normal       50.79     1         50     -0.4    -3.7    31.6    27.6   BPFO      -
+  cage_fault   50.79     5       1370      9.5     0.4    14.6     4.3   BPFO      FTF
+  outer_race   51.20     5       1438     -0.3     1.7    22.3    11.3   BPFO      BPFO
+  ball_fault   50.59     6       2194     -1.8     3.9    28.5    20.4   BPFO      BSF
+  strongest line = the line expected from the folder name in 3 of 9 fault files
+
+=================== STEP 6 - PART A: ENTROPY OF THE RAW SIGNAL ===================
+0.2 s segments: 25 per file
+300 segments (0.2 s each). Accuracy in % (time split = unseen data, speed = unseen speed)
+
+  rank entropy   Fisher  kNN time  SVM time  kNN speed  SVM speed  ms/seg
+     1 ApEn        0.20       85        79         24         21    29.2
+     2 SampEn      0.26       84        78         27         27    17.4
+     3 SpecEn      0.26       72        68         42         33     0.7
+     4 PermEn      2.41       64        68         52         47     0.4
+     5 DispEn      0.48       65        61         25         22     0.5
+     6 FuzzyEn     0.49       59        57         26         25    26.4
+     7 ShanEn      0.37       43        45         32         39     0.2
+     - all 7        nan       94        91         34         35    74.7
+
+  BEST SINGLE ENTROPY: ApEn
+
+=================== STEP 7 - PART B: VMD + ENTROPY ===================
+
+STEP 7a - VMD of every segment, then the 7 entropies of every mode
+  K=4 alpha=1000: done in 34 s
+  K=4 alpha=2000: done in 34 s
+  K=4 alpha=5000: done in 35 s
+  K=6 alpha=1000: done in 55 s
+  K=6 alpha=2000: done in 52 s
+  K=6 alpha=5000: done in 54 s
+  K=8 alpha=1000: done in 82 s
+  K=8 alpha=2000: done in 81 s
+  K=8 alpha=5000: done in 77 s
+
+STEP 7b - accuracy (%) of every VMD + entropy combination, SVM time split
+  K  alpha    SampEn     ApEn  FuzzyEn   PermEn   DispEn   SpecEn   ShanEn
+  4  1000         69       70       84       82       87       75       59
+  4  2000         66       75       89       87       88       73       65
+  4  5000         75       76       76       88       77       68       53
+  6  1000         76       88       85       90       86       86       70
+  6  2000         81       88       77       88       86       87       59
+  6  5000         74       87       84       87       88       82       54
+  8  1000         82       90       84       87       85       86       64
+  8  2000         81       89       82       91       86       84       60
+  8  5000         82       88       82       80       84       86       49
+
+  TOP 5 (time split / unseen speed, SVM and k-NN):
+   1. VMD K=8 alpha=2000 + PermEn   SVM 91 % / 53 %   kNN 88 % / 50 %
+   2. VMD K=6 alpha=1000 + PermEn   SVM 90 % / 47 %   kNN 90 % / 44 %
+   3. VMD K=8 alpha=1000 + ApEn     SVM 90 % / 31 %   kNN 87 % / 43 %
+   4. VMD K=8 alpha=2000 + ApEn     SVM 89 % / 36 %   kNN 84 % / 39 %
+   5. VMD K=4 alpha=2000 + FuzzyEn  SVM 89 % / 21 %   kNN 86 % / 17 %
+
+  MOST ACCURATE COMBINATION: VMD K=8, alpha=2000 + PermEn
+
+STEP 7c - per class (correctly identified, time split):
+  Imbalance 20g    93 %
+  Cage           77 %
+  Outer race     93 %
+  Ball          100 %
+
+STEP 7d - accuracy of each mode alone (PermEn, SVM time split): mode 1 (49 Hz) 46 %, mode 2 (255 Hz) 48 %, mode 3 (469 Hz) 51 %, mode 4 (823 Hz) 59 %, mode 5 (985 Hz) 51 %, mode 6 (1177 Hz) 50 %, mode 7 (1441 Hz) 53 %, mode 8 (2172 Hz) 43 %
+  most useful mode: 4 (about 823 Hz)
+  envelope spectrum line strength (dB above the local background), mode 4, medium speed:
+  class        shaft        FTF     BSF    BPFO    BPFI
+  normal       24.17       -1.8     3.2     6.7     8.3
+  cage_fault   24.75        1.5     3.2     3.4     5.4
+  outer_race   23.88        3.3     1.8     9.6     2.0
+  ball_fault   24.68       -3.2     8.7     8.9     7.4
+
+=================== STEP 7e - VMD + ENVELOPE + ENTROPY ===================
+  K=4 alpha=1000: done in 10 s
+  K=4 alpha=2000: done in 9 s
+  K=4 alpha=5000: done in 8 s
+  K=6 alpha=1000: done in 20 s
+  K=6 alpha=2000: done in 19 s
+  K=6 alpha=5000: done in 16 s
+  K=8 alpha=1000: done in 33 s
+  K=8 alpha=2000: done in 27 s
+  K=8 alpha=5000: done in 24 s
+  accuracy (%), SVM time split
+  K  alpha    SampEn     ApEn  FuzzyEn   PermEn   DispEn   SpecEn   ShanEn
+  4  1000         80       73       78       75       74       72       47
+  4  2000         77       77       79       70       78       72       48
+  4  5000         74       71       63       63       70       70       42
+  6  1000         79       82       82       78       81       72       52
+  6  2000         81       83       84       78       79       81       39
+  6  5000         88       88       85       67       83       78       41
+  8  1000         85       85       86       86       87       88       42
+  8  2000         83       80       86       76       85       85       40
+  8  5000         82       81       82       73       78       80       37
+
+  TOP 5 (time split / unseen speed, SVM and k-NN):
+   1. VMD K=6 alpha=5000 + envelope + ApEn     SVM 88 % / 50 %   kNN 82 % / 53 %
+   2. VMD K=8 alpha=1000 + envelope + SpecEn   SVM 88 % / 48 %   kNN 86 % / 44 %
+   3. VMD K=6 alpha=5000 + envelope + SampEn   SVM 88 % / 47 %   kNN 81 % / 51 %
+   4. VMD K=8 alpha=1000 + envelope + DispEn   SVM 87 % / 36 %   kNN 85 % / 45 %
+   5. VMD K=8 alpha=1000 + envelope + PermEn   SVM 86 % / 44 %   kNN 75 % / 42 %
+
+  MOST ACCURATE: VMD K=6, alpha=5000 + envelope + ApEn; per class: Imbalance 20g 83 %, Cage 83 %, Outer race 83 %, Ball 100 %
+
+=================== STEP 8 - ENTROPY ALONE vs VMD + ENTROPY ===================
+  method                                           SVM time  SVM speed  kNN time  kNN speed
+  Part A: ApEn alone (raw)                               79         21        85         24
+  Part A: all 7 entropies (raw)                          91         35        94         34
+  Part B: VMD K=8 a=2000 + PermEn                        91         53        88         50
+  VMD K=6 a=5000 + envelope + ApEn                       88         50        82         53
+  Part B: VMD K=8 a=1000 + ApEn                          90         31        87         43
+
+All tables and figures are in /home/user/fyp2/study_results

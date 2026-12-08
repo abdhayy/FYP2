@@ -1,0 +1,6 @@
+method,SVM_time,SVM_speed,kNN_time,kNN_speed
+Part A: SpecEn alone (raw),78.3,31.3,81.7,30.0
+Part A: all 7 entropies (raw),100.0,44.3,98.3,41.3
+Part B: VMD K=6 a=1000 + DispEn,95.8,78.0,95.0,64.3
+VMD K=8 a=2000 + envelope + FuzzyEn,95.8,64.0,94.2,58.7
+Part B: VMD K=8 a=1000 + SpecEn,92.5,49.3,92.5,56.3

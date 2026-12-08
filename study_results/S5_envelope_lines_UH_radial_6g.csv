@@ -1,0 +1,13 @@
+class,file_hz,shaft_hz,mode,centre_hz,env_kurtosis,FTF_dB,BSF_dB,BPFO_dB,BPFI_dB,strongest,expected_from_folder,match
+normal,13.9264,13.69,6,2064,5.45,1.5,1.5,7.75,5.47,BPFO,-,
+cage_fault,12.9024,12.63,4,1001,5.37,2.61,2.5,11.68,1.03,BPFO,FTF,False
+outer_race,13.5168,13.31,5,1251,3.79,0.17,0.92,8.64,4.0,BPFO,BPFO,True
+ball_fault,13.1072,12.71,5,1034,5.94,4.1,2.31,3.74,2.07,FTF,BSF,False
+normal,25.3952,24.78,5,1342,4.23,4.9,-1.12,8.09,8.39,BPFI,-,
+cage_fault,24.3712,23.82,4,997,8.55,-1.25,0.22,11.2,12.09,BPFI,FTF,False
+outer_race,25.3952,24.78,6,2244,4.23,-0.38,-1.41,3.13,8.5,BPFI,BPFO,False
+ball_fault,25.3952,24.9,6,1489,3.35,5.82,1.45,4.46,10.51,BPFI,BSF,False
+normal,50.5856,49.5,6,2792,5.0,2.25,1.41,13.53,1.76,BPFO,-,
+cage_fault,50.7904,49.5,6,2260,7.14,7.96,8.15,18.2,16.03,BPFO,FTF,False
+outer_race,51.2,49.95,6,2229,4.84,-3.03,1.61,11.85,4.65,BPFO,BPFO,True
+ball_fault,51.4048,50.22,5,2135,9.39,-0.15,10.95,19.16,2.86,BPFO,BSF,False
