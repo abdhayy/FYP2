@@ -1,0 +1,82 @@
+[
+ {
+  "id": "v01",
+  "file": "overhang/overhang/ball_fault/0g/25.8048.csv",
+  "cls": "ball_fault",
+  "bearing": "overhang",
+  "weight": "0g",
+  "fr": 25.189,
+  "verdict": "BPFO FAULTY",
+  "entVerdict": "HEALTHY"
+ },
+ {
+  "id": "v02",
+  "file": "underhang/underhang/ball_fault/0g/25.1904.csv",
+  "cls": "ball_fault",
+  "bearing": "underhang",
+  "weight": "0g",
+  "fr": 24.643,
+  "verdict": "FTF FAULTY",
+  "entVerdict": "HEALTHY"
+ },
+ {
+  "id": "v03",
+  "file": "overhang/overhang/cage_fault/0g/24.9856.csv",
+  "cls": "cage_fault",
+  "bearing": "overhang",
+  "weight": "0g",
+  "fr": 24.355,
+  "verdict": "HEALTHY",
+  "entVerdict": "HEALTHY"
+ },
+ {
+  "id": "v04",
+  "file": "underhang/underhang/cage_fault/0g/25.6.csv",
+  "cls": "cage_fault",
+  "bearing": "underhang",
+  "weight": "0g",
+  "fr": 24.95,
+  "verdict": "BPFI FAULTY",
+  "entVerdict": "HEALTHY"
+ },
+ {
+  "id": "v05",
+  "file": "normal/normal/25.6.csv",
+  "cls": "normal",
+  "bearing": "-",
+  "weight": "-",
+  "fr": 25.013,
+  "verdict": "HEALTHY",
+  "entVerdict": "HEALTHY"
+ },
+ {
+  "id": "v06",
+  "file": "normal/normal/normal.csv",
+  "cls": "normal",
+  "bearing": "-",
+  "weight": "-",
+  "fr": 24.096,
+  "verdict": "HEALTHY",
+  "entVerdict": "HEALTHY"
+ },
+ {
+  "id": "v07",
+  "file": "overhang/overhang/outer_race/0g/25.6.csv",
+  "cls": "outer_race",
+  "bearing": "overhang",
+  "weight": "0g",
+  "fr": 25.1,
+  "verdict": "BPFI FAULTY",
+  "entVerdict": "HEALTHY"
+ },
+ {
+  "id": "v08",
+  "file": "underhang/underhang/outer_race/0g/25.6.csv",
+  "cls": "outer_race",
+  "bearing": "underhang",
+  "weight": "0g",
+  "fr": 25.038,
+  "verdict": "HEALTHY",
+  "entVerdict": "HEALTHY"
+ }
+]
