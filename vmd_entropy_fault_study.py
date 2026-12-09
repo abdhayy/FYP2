@@ -68,7 +68,8 @@ from scipy.spatial import cKDTree
 from scipy.stats import kurtosis, norm, skew
 
 import matplotlib
-matplotlib.use("Agg")
+if __name__ == "__main__":             # the study itself only saves files; the viewer may show windows
+    matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from sklearn.neighbors import KNeighborsClassifier
