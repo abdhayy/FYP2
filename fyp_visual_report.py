@@ -7,15 +7,16 @@ One window with Previous / Next buttons (or the left / right arrow keys), one pa
    2  FFT with FTF, BSF, BPFO, BPFI      (4 classes x 3 speeds)
    3  VMD modes - time domain           (every mode of every class)
    4  VMD modes - FFT                   (every mode of every class)
-   5  Envelope spectrum of the VMD mode with the highest envelope kurtosis
-   6  Entropy of the raw signal - box plots of all 7 entropies
-   7  Entropy of the raw signal - ranking (accuracy of each entropy alone)
-   8  VMD + entropy - the entropy of every VMD mode per class (the "fingerprint")
-   9  VMD + entropy - accuracy of every K / alpha / entropy combination
-  10  VMD + envelope + entropy - accuracy of every combination
-  11  Confusion matrices of the best method of each kind
-  12  Method comparison for every weight that has been run
-  13  Per-class accuracy of VMD + entropy for every weight
+   5  VMD + envelope - envelope spectrum of the VMD mode with the highest envelope kurtosis
+   6  VMD + envelope - result: envelope signal, fault-line strength (dB), fault named per weight
+   7  Entropy of the raw signal - box plots of all 7 entropies
+   8  Entropy of the raw signal - ranking (accuracy of each entropy alone)
+   9  VMD + entropy - the entropy of every VMD mode per class (the "fingerprint")
+  10  VMD + entropy - accuracy of every K / alpha / entropy combination
+  11  VMD + envelope + entropy - accuracy of every combination
+  12  Confusion matrices of the best method of each kind
+  13  Method comparison for every weight that has been run
+  14  Per-class accuracy of VMD + entropy for every weight
 
 Run vmd_entropy_fault_study.py first (once per weight): this viewer reads its saved results.
 
@@ -74,7 +75,8 @@ def prepare(a):
         ek = [kurtosis(e, fisher=False) for e in envs]
         k = int(np.argmax(ek))
         fe, ae = S.welch_amplitude_spectrum(envs[k] - envs[k].mean(), S.FS, n_seg=3)
-        item.update(env_mode=k, env_cf=om[k] * S.FS, env_f=fe, env_a=ae)
+        n5 = S.FS // 2
+        item.update(env_mode=k, env_cf=om[k] * S.FS, env_f=fe, env_a=ae, env_u=modes[k][:n5], env_e=envs[k][:n5])
         if r["group"] == mid:                                             # first 1 s -> mode pages
             m1, o1 = S.vmd_decompose(x[:S.FS], K, alpha=alpha)
             item.update(modes=m1, om=o1 * S.FS)
@@ -211,6 +213,80 @@ def p_envelope(fig, D, a):
         ax[-1, j].set_xlabel("Frequency (Hz)")
     explain(fig, "Envelope spectrum of the VMD mode with the highest envelope kurtosis (most impulsive). "
                  "A bearing fault should show a peak at its line.")
+
+
+def p_env_result(fig, D, a):
+    """VMD + envelope as a method on its own: envelope signal, fault-line strength, fault named per weight."""
+    gs = fig.add_gridspec(2, 4, left=0.09, right=0.98, top=0.88, bottom=0.10, hspace=0.45, wspace=0.45,
+                          height_ratios=[1, 1.5])
+    for j, c in enumerate(S.CLASSES):                                     # envelope in the time domain
+        s = D["sig"][(c, D["mid"])]
+        ax = fig.add_subplot(gs[0, j])
+        t = np.arange(len(s["env_u"])) / S.FS
+        ax.plot(t, s["env_u"], color=S.COLOR[c], lw=0.4, alpha=0.45, label="VMD mode")
+        ax.plot(t, s["env_e"], color="k", lw=0.8, label="envelope")
+        for k in range(1, 4):                                              # expected spacing of the fault hits
+            exp = S.EXPECTED[c]
+            if exp:
+                f0 = S.FACTORS[exp] * s["fr"] * (2 if exp == "BSF" else 1)
+                ax.axvline(k / f0, color=S.LINE_COL[exp], ls="--", lw=0.8)
+        ax.set_xlim(0, 0.5 if c == "normal" else min(0.5, 4 / (S.FACTORS[S.EXPECTED[c]] * s["fr"]
+                                                                 * (2 if S.EXPECTED[c] == "BSF" else 1))))
+        ax.set_title(f"{S.LABEL[c]} {s['hz']:g} Hz - mode {s['env_mode'] + 1} ({s['env_cf']:.0f} Hz)",
+                     fontsize=9, fontweight="bold")
+        ax.set_xlabel("Time (s)", fontsize=8); ax.grid(True, alpha=0.3); ax.tick_params(labelsize=7)
+        if j == 0:
+            ax.legend(fontsize=7, loc="upper right")
+
+    L = pd.read_csv(os.path.join(S.OUT, f"S5_envelope_lines_{D['tag']}.csv"))   # line strength, this weight
+    cols = ["FTF_dB", "BSF_dB", "BPFO_dB", "BPFI_dB"]
+    names = ["FTF", "2xBSF", "BPFO", "BPFI"]
+    ax = fig.add_subplot(gs[1, 0:2])
+    M = L[cols].to_numpy(float)
+    im = ax.imshow(M, cmap="magma", vmin=0, vmax=max(15, np.nanmax(M)), aspect="auto")
+    for i, r in L.iterrows():
+        for j, col in enumerate(cols):
+            star = " *" if r["strongest"] == col[:-3] else ""
+            ax.text(j, i, f"{M[i, j]:.1f}{star}", ha="center", va="center", fontsize=8,
+                    color="white" if M[i, j] < 9 else "black")
+        exp = r["expected_from_folder"]
+        if exp in S.FACTORS:
+            j = [c[:-3] for c in cols].index(exp)
+            ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, ec="#00e5ff", lw=2))
+    ax.set_xticks(range(4), names)
+    ax.set_yticks(range(len(L)), [f"{S.LABEL[c]} {h:g} Hz" for c, h in zip(L["class"], L["file_hz"])], fontsize=8)
+    fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02).set_label("dB", fontsize=8)
+    fx = L[L["expected_from_folder"] != "-"]
+    nm = int((fx["strongest"] == fx["expected_from_folder"]).sum())
+    ax.set_title(f"Line strength (dB). * = strongest line, cyan box = line expected from the folder name\n"
+                 f"fault named as expected in {nm} of {len(fx)} fault files", fontsize=9.5, fontweight="bold")
+
+    ax = fig.add_subplot(gs[1, 2:4])                                          # every weight
+    rows = []
+    for w in WEIGHTS:
+        p = os.path.join(S.OUT, f"S5_envelope_lines_{a.sensor}_{w}.csv")
+        if not os.path.exists(p):
+            continue
+        d = pd.read_csv(p)
+        d = d[d["expected_from_folder"] != "-"]
+        for c in S.CLASSES[1:]:
+            dc = d[d["class"] == c]
+            rows.append({"w": w, "c": c, "v": 100 * np.mean(dc["strongest"] == dc["expected_from_folder"])})
+        rows.append({"w": w, "c": "all", "v": 100 * np.mean(d["strongest"] == d["expected_from_folder"])})
+    R = pd.DataFrame(rows)
+    ws = list(dict.fromkeys(R["w"]))
+    xi = np.arange(len(ws))
+    for k, (c, col) in enumerate([(c, S.COLOR[c]) for c in S.CLASSES[1:]] + [("all", "#455a64")]):
+        v = [R[(R["w"] == w) & (R["c"] == c)]["v"].iloc[0] for w in ws]
+        b = ax.bar(xi + (k - 1.5) * 0.2, v, 0.2, color=col,
+                   label=("all fault files" if c == "all" else f"{S.LABEL[c]} (expect {S.EXPECTED[c]})"))
+        ax.bar_label(b, fmt="%.0f", fontsize=7)
+    ax.set_xticks(xi, ws); ax.set_ylim(0, 108); ax.set_ylabel("Fault named as expected (%)")
+    ax.set_xlabel("Imbalance mass"); ax.grid(True, axis="y", alpha=0.3); ax.legend(fontsize=8)
+    ax.set_title("VMD + envelope: strongest line = line expected from the folder name", fontsize=9.5,
+                 fontweight="bold")
+    explain(fig, "VMD + envelope as a method on its own (no classifier): it names the fault by the strongest "
+                 "fault line. Dashed lines in the top row = expected time between fault hits.")
 
 
 def p_ent_box(fig, D, a):
@@ -400,11 +476,12 @@ def p_weights_class(fig, D, a):
 
 PAGES = [("1. Time domain", p_time), ("2. Frequency domain (FFT)", p_fft),
          ("3. VMD modes - time domain", p_modes_time), ("4. VMD modes - FFT", p_modes_fft),
-         ("5. Envelope of the best VMD mode", p_envelope), ("6. Entropy of the raw signal", p_ent_box),
-         ("7. Entropy ranking", p_ent_rank), ("8. VMD + entropy: pattern per class", p_fingerprint),
-         ("9. VMD + entropy: accuracy", p_heat_vmd), ("10. VMD + envelope + entropy: accuracy", p_heat_env),
-         ("11. Confusion matrices", p_confusion), ("12. Methods for every weight", p_weights),
-         ("13. Per-class accuracy for every weight", p_weights_class)]
+         ("5. VMD + envelope: envelope spectrum", p_envelope), ("6. VMD + envelope: result", p_env_result),
+         ("7. Entropy of the raw signal", p_ent_box),
+         ("8. Entropy ranking", p_ent_rank), ("9. VMD + entropy: pattern per class", p_fingerprint),
+         ("10. VMD + entropy: accuracy", p_heat_vmd), ("11. VMD + envelope + entropy: accuracy", p_heat_env),
+         ("12. Confusion matrices", p_confusion), ("13. Methods for every weight", p_weights),
+         ("14. Per-class accuracy for every weight", p_weights_class)]
 
 
 def draw(fig, i, D, a):
