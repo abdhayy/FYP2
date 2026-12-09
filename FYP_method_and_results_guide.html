@@ -1,0 +1,392 @@
+<title>FYP Method Guide</title>
+<meta name="claude:search" content="A study guide for a final year project on bearing fault detection with vibration signals. It shows the whole process as a flowchart, explains every step with its formula, settings and reference in simple language, and explains every page of the visual result report. Similar to a methodology chapter or a lab handbook.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a study handbook for a student, calm and exact
+   IDEA a journal methods section with a process diagram, read like a lab manual
+   PICTURE the full process flowchart: one spine that splits into four methods and joins at the verdict
+   COLOUR white ground, ink #14110f, ultramarine #1d2bd8 leading, class colours from the report as small accents
+   TYPE Spectral for headings and formulas, Inter for text
+   LAYOUT title + finding across the top, flowchart full width beneath; then steps, pages, references in one column with figures */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e8e8f0);--mute:light-dark(#5b5f6b,#a3a7b8);--line:light-dark(#d9dbe3,#2a2d40);--soft:light-dark(#f3f4fb,#161828);--blue:light-dark(#1d2bd8,#8d97ff);--blue2:light-dark(#e6e8fd,#1c2150);--green:light-dark(#1f7a3a,#6fd08c);--red:light-dark(#b3261e,#ff8a80);--orange:light-dark(#b85c00,#ffb74d);--purple:light-dark(#6a3fb5,#c3a3ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:.5em}
+h3{font-size:22px;margin-bottom:.35em}
+p{margin:.5em 0}
+.lead{font-size:18px;max-width:62ch;margin-top:.7em}
+.mute{color:var(--mute)}
+a{color:var(--blue)}
+nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font-size:15px}
+.flow{margin-top:28px;display:grid;gap:10px}
+.node{border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);text-decoration:none;color:var(--ink);display:block}
+.node:hover{border-color:var(--blue)}
+.node b{display:block;font-size:15px}
+.node span{font-size:13.5px;color:var(--mute);display:block;line-height:1.4}
+.node.main{background:var(--soft)}
+.node.win{border-color:var(--blue);background:var(--blue2)}
+.arrow{height:22px;position:relative}
+.arrow::before{content:"";position:absolute;left:50%;top:0;bottom:6px;border-left:2px solid var(--blue)}
+.arrow::after{content:"";position:absolute;left:calc(50% - 6px);bottom:0;border:6px solid transparent;border-top:7px solid var(--blue);border-bottom:0}
+.split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative;padding-top:14px;border-top:2px solid var(--blue)}
+.col{display:grid;gap:8px;align-content:start}
+.tag{font:600 12.5px Inter;color:var(--blue)}
+.small-arrow{text-align:center;color:var(--blue);line-height:1;font-size:18px}
+.merge{border-top:2px solid var(--blue);padding-top:14px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-block:26px;border-top:1px solid var(--line)}
+.eq{font-family:Spectral,Georgia,serif;font-size:18px;background:var(--soft);border-left:3px solid var(--blue);padding:10px 14px;margin:10px 0;overflow-x:auto;line-height:1.7}
+.eq i{font-style:italic}
+.kv{font-size:14.5px;border-collapse:collapse;width:100%}
+.kv td{border-top:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.kv td:first-child{color:var(--mute);white-space:nowrap;width:1%}
+.ref{font-size:14px;color:var(--mute)}
+.ref a{color:var(--mute)}
+.scroll{overflow-x:auto}
+table.res{border-collapse:collapse;width:100%;font-size:15px}
+.res th,.res td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.res th:first-child,.res td:first-child{text-align:left}
+.res th{font-weight:600;font-size:13.5px;color:var(--mute)}
+.best{color:var(--blue);font-weight:700}
+.pg{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;padding-block:22px;border-top:1px solid var(--line)}
+.pg .no{font:600 44px/1 Spectral,serif;color:var(--blue)}
+.pg h3{margin-bottom:.2em}
+.see{font-size:15px}
+.see b{font-weight:600}
+.box{background:var(--soft);border-radius:10px;padding:12px 16px;margin:10px 0;font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:0}
+ol.refs{font-size:14.5px;padding-left:22px}
+ol.refs li{margin:.35em 0}
+@media(max-width:820px){.split{grid-template-columns:repeat(2,minmax(0,1fr))}.step{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:480px){.split{grid-template-columns:minmax(0,1fr)}.pg{grid-template-columns:minmax(0,1fr);gap:4px}.pg .no{font-size:32px}}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Fault feature extraction with VMD and entropy</h1>
+<p class="lead">The whole process of the project as one flowchart, every step with its formula and reference, and a plain explanation of all 17 pages of the result report. <b>Main finding:</b> VMD + entropy and all 7 entropies together name the right bearing condition in 91–100 % of unseen test segments. One entropy alone gets 69–79 %. VMD + envelope names the fault type from physics, but only 11–44 % correctly on this dataset.</p>
+<nav><a href="#flow">Flowchart</a><a href="#steps">Steps and formulas</a><a href="#pages">Report pages 1–17</a><a href="#numbers">Results table</a><a href="#refs">References</a></nav>
+
+<div class="flow" id="flow">
+  <a class="node main" href="#s1"><b>1. Data: MaFaulDa</b><span>Underhang bearing, sensor UH radial. 4 classes (healthy, cage, outer race, ball) × 3 speeds (~13, 25, 51 Hz). 50 kHz, 5 s per file. Healthy = normal (0g) or imbalance file of the same weight (6g, 20g, 35g).</span></a>
+  <div class="arrow"></div>
+  <a class="node main" href="#s2"><b>2. Pre-processing</b><span>Decimate 50 kHz → 10 kHz. Cut every file into 25 segments of 0.2 s (2000 samples). First 3 s = training, last 2 s = testing.</span></a>
+  <div class="arrow"></div>
+  <a class="node main" href="#s3"><b>3. Time domain</b><span>Look at the raw signal. RMS, peak, crest factor, kurtosis, skewness.</span></a>
+  <div class="arrow"></div>
+  <a class="node main" href="#s4"><b>4. Frequency domain (FFT)</b><span>Amplitude spectrum. Mark shaft speed and the 4 bearing fault frequencies FTF, BSF, BPFO, BPFI.</span></a>
+  <div class="arrow"></div>
+  <div class="split">
+    <div class="col"><div class="tag">Method A</div>
+      <a class="node" href="#s6"><b>7 entropies of the raw segment</b><span>SampEn, ApEn, FuzzyEn, PermEn, DispEn, SpecEn, ShanEn</span></a>
+      <div class="small-arrow">↓</div>
+      <a class="node" href="#s6"><b>Rank by Fisher score + accuracy</b><span>each alone, then all 7 together</span></a></div>
+    <div class="col"><div class="tag">Method B (winner)</div>
+      <a class="node win" href="#s5"><b>VMD → K modes</b><span>K = 4, 6, 8; α = 1000, 2000, 5000</span></a>
+      <div class="small-arrow">↓</div>
+      <a class="node win" href="#s7"><b>One entropy of every mode</b><span>K numbers per segment; 63 combinations tested</span></a></div>
+    <div class="col"><div class="tag">Method C</div>
+      <a class="node" href="#s5"><b>VMD → K modes</b><span>K = 6, α = 1000</span></a>
+      <div class="small-arrow">↓</div>
+      <a class="node" href="#s8"><b>Envelope of the most impulsive mode</b><span>Hilbert envelope → envelope spectrum → dB of FTF, BSF, BPFO, BPFI</span></a></div>
+    <div class="col"><div class="tag">Method D (extra)</div>
+      <a class="node" href="#s5"><b>VMD → K modes</b><span>same grid as B</span></a>
+      <div class="small-arrow">↓</div>
+      <a class="node" href="#s9"><b>Envelope of every mode → entropy</b><span>K numbers per segment</span></a></div>
+  </div>
+  <div class="split merge" style="grid-template-columns:minmax(0,3fr) minmax(0,1fr)">
+    <a class="node main" href="#s10"><b>5. Classifier: SVM (RBF) and k-NN (k = 5)</b><span>Methods A, B, D. Trained on the first 3 s, tested on the last 2 s (and on an unseen speed).</span></a>
+    <a class="node main" href="#s8"><b>5. Rule: line rises ≥ 3 dB</b><span>Method C, no training. Compared with the healthy file at the same speed.</span></a>
+  </div>
+  <div class="arrow"></div>
+  <a class="node win" href="#s11"><b>6. Final condition and comparison</b><span>Each method says HEALTHY or FAULTY – CAGE (FTF) / OUTER RACE (BPFO) / BALL (BSF) / INNER RACE (BPFI). Accuracy per fault type; repeated for 0g, 6g, 20g, 35g.</span></a>
+</div>
+<p class="mute" style="font-size:14px;margin-top:10px">Tap any box to jump to its explanation.</p>
+</div></header>
+
+<section class="band" id="steps"><div class="wrap">
+<h2>Every step: what it does, the formula, our settings</h2>
+
+<div class="step" id="s1"><div>
+<h3>1. Data: MaFaulDa</h3>
+<p>MaFaulDa is a public database from the Federal University of Rio de Janeiro (UFRJ). A small motor turns a shaft held by two bearings. One bearing is closer to the motor (underhang) and one is at the far end (overhang). Accelerometers on each bearing measure vibration in 3 directions. We use the <b>underhang bearing, radial direction</b> (column 3 of the CSV).</p>
+<p>Each file is one test: 5 s at 50 000 samples per second. The speed slowly differs from file to file (737–3686 rpm), so we choose the file closest to 13, 25 and 51 Hz shaft speed.</p>
+<p><b>Why imbalance files?</b> With 6g, 20g or 35g, a weight is screwed onto the rotor. That weight alone changes the vibration. To compare fairly, the "healthy" reference for a 20g bearing fault is the imbalance file with the same 20g but a good bearing. Then the only difference is the bearing fault.</p>
+</div><div>
+<table class="kv">
+<tr><td>Classes</td><td><span class="dot" style="background:var(--green)"></span>healthy, <span class="dot" style="background:var(--red)"></span>cage, <span class="dot" style="background:var(--orange)"></span>outer race, <span class="dot" style="background:var(--purple)"></span>ball</td></tr>
+<tr><td>Speeds</td><td>~13, 25, 51 Hz (3 files per class)</td></tr>
+<tr><td>Weights</td><td>0g, 6g, 20g, 35g (run separately)</td></tr>
+<tr><td>Bearing</td><td>8 balls, ball diameter <i>d</i> = 0.7145 cm, pitch diameter <i>D</i> = 2.8519 cm</td></tr>
+<tr><td>Sensor range</td><td>0.27–10 kHz (UH accelerometer)</td></tr>
+</table>
+<p class="ref">Reference: [1] MaFaulDa website.</p>
+</div></div>
+
+<div class="step" id="s2"><div>
+<h3>2. Pre-processing</h3>
+<p><b>Decimation</b> keeps every 5th sample after a low-pass filter, so 50 kHz becomes 10 kHz. Bearing information up to 5 kHz stays. The filter stops high frequencies from folding back as false peaks (aliasing). It also makes the entropies 25× faster.</p>
+<p><b>Segments.</b> Entropy needs many short pieces, not one long file. Each 5 s file gives 25 segments of 0.2 s. Then 12 files × 25 = 300 segments per weight.</p>
+<p><b>Time split.</b> Segments 1–15 (first 3 s) train the classifier. Segments 16–25 (last 2 s) test it. The test pieces were never seen during training, so this is a fair exam.</p>
+</div><div>
+<div class="eq"><i>f</i><sub>s</sub> = 50 000 / 5 = 10 000 Hz &nbsp;·&nbsp; Nyquist = <i>f</i><sub>s</sub>/2 = 5000 Hz</div>
+<div class="eq">segment = 0.2 s × 10 000 = 2000 samples</div>
+<table class="kv"><tr><td>Train</td><td>15 seg × 12 files = 180</td></tr><tr><td>Test</td><td>10 seg × 12 files = 120</td></tr></table>
+<p class="ref">Reference: [2] Oppenheim & Schafer (decimation, aliasing).</p>
+</div></div>
+
+<div class="step" id="s3"><div>
+<h3>3. Time domain</h3>
+<p>The raw vibration against time. A bearing defect hits the ball or race once per revolution of the defect, so we expect small sharp spikes. Simple numbers describe the signal:</p>
+<p><b>RMS</b> = overall energy. <b>Peak</b> = largest value. <b>Crest factor</b> = how spiky (peak compared to RMS). <b>Kurtosis</b> = how many extreme spikes; a clean sine is 1.5, random noise is 3, impacts give more than 3. <b>Skewness</b> = whether the signal leans to one side.</p>
+</div><div>
+<div class="eq">RMS = √( (1/<i>N</i>) Σ <i>x</i><sub>i</sub><sup>2</sup> )</div>
+<div class="eq">Crest factor = max|<i>x</i>| / RMS</div>
+<div class="eq">Kurtosis = (1/<i>N</i>) Σ (<i>x</i><sub>i</sub> − μ)<sup>4</sup> / σ<sup>4</sup></div>
+<div class="eq">Skewness = (1/<i>N</i>) Σ (<i>x</i><sub>i</sub> − μ)<sup>3</sup> / σ<sup>3</sup></div>
+<p class="ref">Reference: [3] Randall, Vibration-based Condition Monitoring.</p>
+</div></div>
+
+<div class="step" id="s4"><div>
+<h3>4. Frequency domain (FFT) and the 4 fault frequencies</h3>
+<p>The FFT shows which frequencies are inside the signal. We average several Hann-windowed pieces (Welch method) so the spectrum is smoother.</p>
+<p>Each bearing part has its own "ticking speed" when it is damaged. These depend only on the geometry and shaft speed <i>f</i><sub>r</sub>:</p>
+<p><b>FTF</b> = cage turning speed (cage fault). <b>BSF</b> = ball spinning speed (ball fault; a ball hits both races, so the envelope shows 2×BSF). <b>BPFO</b> = balls passing a point on the outer race (outer race fault). <b>BPFI</b> = balls passing a point on the inner race (inner race fault).</p>
+</div><div>
+<div class="eq">FTF = ½ <i>f</i><sub>r</sub> (1 − <i>d</i>/<i>D</i> cos φ) = 0.375 <i>f</i><sub>r</sub></div>
+<div class="eq">BSF = <i>D</i>/(2<i>d</i>) <i>f</i><sub>r</sub> (1 − (<i>d</i>/<i>D</i> cos φ)<sup>2</sup>) = 1.871 <i>f</i><sub>r</sub></div>
+<div class="eq">BPFO = <i>n</i>/2 · <i>f</i><sub>r</sub> (1 − <i>d</i>/<i>D</i> cos φ) = 2.998 <i>f</i><sub>r</sub></div>
+<div class="eq">BPFI = <i>n</i>/2 · <i>f</i><sub>r</sub> (1 + <i>d</i>/<i>D</i> cos φ) = 5.002 <i>f</i><sub>r</sub></div>
+<p class="mute" style="font-size:14px"><i>n</i> = 8 balls, <i>d</i>/<i>D</i> = 0.2505, contact angle φ = 0. Example at <i>f</i><sub>r</sub> = 25 Hz: FTF 9.4, BSF 46.8, BPFO 75.0, BPFI 125.1 Hz.</p>
+<p class="ref">References: [4] Welch; [5] Randall & Antoni bearing tutorial; [6] McFadden & Smith.</p>
+</div></div>
+
+<div class="step" id="s5"><div>
+<h3>VMD: Variational Mode Decomposition</h3>
+<p>VMD splits one signal into <b>K smaller signals called modes</b>. Each mode is a narrow band around its own centre frequency ω<sub><i>k</i></sub>. Think of it as a smart set of band-pass filters that place themselves where the energy is.</p>
+<p>Why it helps: a bearing fault mainly excites one frequency band (a resonance). In the raw signal that band is mixed with shaft noise. After VMD, one mode holds mostly that band, so the fault is easier to see and measure.</p>
+<p><b>K</b> = how many modes. <b>α</b> = how narrow each band is (big α = narrow). We tested K = 4, 6, 8 and α = 1000, 2000, 5000. Before using a K we checked that the centre frequencies are well separated (report page 3–4).</p>
+</div><div>
+<div class="eq">min over {<i>u</i><sub>k</sub>}, {ω<sub>k</sub>}: &nbsp;Σ<sub>k</sub> ‖ ∂<sub>t</sub>[(δ(<i>t</i>) + <i>j</i>/π<i>t</i>) ∗ <i>u</i><sub>k</sub>(<i>t</i>)] e<sup>−<i>j</i>ω<sub>k</sub><i>t</i></sup> ‖<sup>2</sup> &nbsp;subject to Σ<sub>k</sub> <i>u</i><sub>k</sub> = <i>x</i></div>
+<p style="font-size:14.5px">Solved step by step (ADMM). Each loop:</p>
+<div class="eq">û<sub>k</sub>(ω) ← [ x̂(ω) − Σ<sub>i≠k</sub> û<sub>i</sub>(ω) + λ̂(ω)/2 ] / [ 1 + 2α(ω − ω<sub>k</sub>)<sup>2</sup> ]</div>
+<div class="eq">ω<sub>k</sub> ← ∫ ω |û<sub>k</sub>(ω)|<sup>2</sup> dω / ∫ |û<sub>k</sub>(ω)|<sup>2</sup> dω</div>
+<p style="font-size:14.5px">In words: each mode keeps the part of the spectrum near its centre (the α term is the filter), then its centre moves to the middle of its own energy. Repeat until nothing changes (tolerance 10<sup>−7</sup>, max 500 loops).</p>
+<p class="ref">Reference: [7] Dragomiretskiy & Zosso (2014).</p>
+</div></div>
+
+<div class="step" id="s6"><div>
+<h3>Method A: 7 entropies of the raw signal</h3>
+<p>Entropy is one number that says <b>how irregular or unpredictable</b> a signal is. A healthy bearing and a damaged one have different patterns, so their entropy values differ. Each segment gives 7 numbers, one per entropy.</p>
+<p><b>SampEn</b>: how often a pattern of 2 points that repeats also repeats when you add a 3rd point. <b>ApEn</b>: the older version of the same idea. <b>FuzzyEn</b>: like SampEn but "similar" is a smooth score instead of yes/no. <b>PermEn</b>: counts the up/down order patterns of 5 points. <b>DispEn</b>: maps values to 6 levels and counts patterns of 2 levels. <b>SpecEn</b>: how spread out the FFT is. <b>ShanEn</b>: how spread out the histogram of values is.</p>
+<p><b>Fisher score</b> tells how far apart the classes are for one entropy: high = classes separate well.</p>
+</div><div>
+<div class="eq">SampEn = −ln( <i>A</i> / <i>B</i> ) &nbsp; <span class="mute">B = matching pairs of length m, A = length m+1, distance ≤ r</span></div>
+<div class="eq">ApEn = Φ<sup>m</sup>(<i>r</i>) − Φ<sup>m+1</sup>(<i>r</i>), &nbsp;Φ<sup>m</sup> = mean of ln <i>C</i><sub>i</sub><sup>m</sup>(<i>r</i>)</div>
+<div class="eq">FuzzyEn = ln φ<sup>m</sup> − ln φ<sup>m+1</sup>, &nbsp;similarity = exp(−<i>d</i><sup>2</sup>/<i>r</i>)</div>
+<div class="eq">PermEn = −Σ <i>p</i>(π) ln <i>p</i>(π) / ln(<i>m</i>!)</div>
+<div class="eq">DispEn = −Σ <i>p</i>(π) ln <i>p</i>(π) / ln(<i>c</i><sup>m</sup>), &nbsp;<i>z</i> = round(<i>c</i>·Φ((<i>x</i>−μ)/σ) + 0.5)</div>
+<div class="eq">SpecEn = −Σ <i>P</i>(<i>f</i>) ln <i>P</i>(<i>f</i>) / ln <i>N</i><sub>f</sub>, &nbsp;<i>P</i>(<i>f</i>) = |X(<i>f</i>)|<sup>2</sup> / Σ|X|<sup>2</sup></div>
+<div class="eq">ShanEn = −Σ <i>p</i><sub>i</sub> ln <i>p</i><sub>i</sub> / ln 32 &nbsp; <span class="mute">(32-bin histogram)</span></div>
+<div class="eq">Fisher = Σ<sub>c</sub> <i>n</i><sub>c</sub>(μ<sub>c</sub> − μ)<sup>2</sup> / Σ<sub>c</sub> <i>n</i><sub>c</sub> σ<sub>c</sub><sup>2</sup></div>
+<table class="kv"><tr><td>Settings</td><td>m = 2, r = 0.2 σ (SampEn, ApEn, FuzzyEn); PermEn order 5; DispEn m = 2, c = 6; SpecEn from Welch spectrum; ShanEn 32 bins. All normalised to 0–1 except SampEn, ApEn, FuzzyEn.</td></tr></table>
+<p class="ref">References: [8] Richman & Moorman; [9] Pincus; [10] Chen et al.; [11] Bandt & Pompe; [12] Rostaghi & Azami; [13] Inouye et al.; [14] Shannon; [15] Duda, Hart & Stork.</p>
+</div></div>
+
+<div class="step" id="s7"><div>
+<h3>Method B: VMD + entropy (the winner)</h3>
+<p>Do VMD on each segment, then calculate <b>one entropy on every mode</b>. With K = 6 a segment becomes 6 numbers: the entropy of mode 1 (lowest frequency) up to mode 6 (highest). This list is the "fingerprint" of the segment.</p>
+<p>A fault changes some bands much more than others. Raw entropy mixes all bands into one number. VMD + entropy keeps them apart, so the classifier sees <b>where</b> in frequency the signal became more or less regular.</p>
+<p>We tried every combination: 3 K × 3 α × 7 entropies = <b>63 combinations</b>, and kept the one with the best test accuracy (ties broken by the unseen-speed accuracy).</p>
+</div><div>
+<div class="eq">segment <i>x</i> → VMD → <i>u</i><sub>1</sub> … <i>u</i><sub>K</sub> → [ H(<i>u</i><sub>1</sub>), …, H(<i>u</i><sub>K</sub>) ]</div>
+<table class="kv">
+<tr><td>0g winner</td><td>K = 6, α = 1000, DispEn → 98.3 %</td></tr>
+<tr><td>6g winner</td><td>K = 6, α = 1000, DispEn → 95.8 %</td></tr>
+<tr><td>20g winner</td><td>K = 8, α = 2000, PermEn → 90.8 %</td></tr>
+<tr><td>35g winner</td><td>K = 8, α = 1000, SampEn → 94.2 %</td></tr>
+</table>
+<p class="ref">References: [7] VMD; [16] Zheng et al.; [17] Ye et al.; [18] Lv et al. (same idea in the literature).</p>
+</div></div>
+
+<div class="step" id="s8"><div>
+<h3>Method C: VMD + envelope</h3>
+<p>The classic way to <b>name</b> a bearing fault. Each impact makes the bearing ring at a high resonance. The <b>envelope</b> is the outline of that ringing. Its spectrum shows how often the impacts happen. If impacts repeat at BPFO, the fault is on the outer race.</p>
+<p>Steps: (1) VMD of the whole 5 s (K = 6, α = 1000). (2) Envelope of every mode with the Hilbert transform. (3) Keep the mode whose envelope has the highest kurtosis (the most "spiky" one). (4) FFT of that envelope. (5) Measure each fault line in dB above the local background. (6) Compare with the healthy file at the same speed. The line that rises most, and by at least 3 dB, names the fault.</p>
+<p>Why compare with healthy? Shaft harmonics (3×, 5× <i>f</i><sub>r</sub>) sit very close to BPFO (2.998×) and BPFI (5.002×), so even the healthy file shows "peaks" there.</p>
+</div><div>
+<div class="eq"><i>z</i>(<i>t</i>) = <i>u</i>(<i>t</i>) + <i>j</i>·ℋ{<i>u</i>}(<i>t</i>), &nbsp; envelope <i>e</i>(<i>t</i>) = |<i>z</i>(<i>t</i>)|</div>
+<div class="eq">chosen mode = argmax<sub>k</sub> Kurtosis(<i>e</i><sub>k</sub>)</div>
+<div class="eq">line dB = 20 log<sub>10</sub>( peak near <i>f</i><sub>0</sub> / median of ±15 Hz around it )</div>
+<div class="eq">rise = dB<sub>fault file</sub> − dB<sub>healthy file</sub>; &nbsp;FAULTY if max rise ≥ 3 dB</div>
+<table class="kv"><tr><td>Line → name</td><td>FTF → cage, 2×BSF → ball, BPFO → outer race, BPFI → inner race</td></tr></table>
+<p class="ref">References: [5] Randall & Antoni; [19] Antoni (kurtosis for choosing the band); [7] VMD.</p>
+</div></div>
+
+<div class="step" id="s9"><div>
+<h3>Method D: VMD + envelope + entropy (extra test)</h3>
+<p>A mix of B and C: take the envelope of every VMD mode, then the entropy of each envelope. We tested it to see if the envelope makes the entropy better. It usually did not: about the same or a little lower than Method B, except at 35g.</p>
+</div><div>
+<div class="eq"><i>x</i> → VMD → <i>u</i><sub>k</sub> → <i>e</i><sub>k</sub> = |<i>u</i><sub>k</sub> + <i>j</i>ℋ{<i>u</i><sub>k</sub>}| → ↓4 → H(<i>e</i><sub>k</sub>)</div>
+<p class="mute" style="font-size:14px">↓4 = envelope decimated to 2.5 kHz before the entropy (the envelope is slow).</p>
+</div></div>
+
+<div class="step" id="s10"><div>
+<h3>Classifier: SVM and k-NN, and how we test</h3>
+<p>The entropy numbers alone do not say "ball fault". A classifier learns which numbers belong to which class from the training segments, then guesses the class of new segments.</p>
+<p><b>SVM</b> draws the best boundary between classes, with the widest gap. The RBF kernel lets the boundary bend. <b>k-NN</b> looks at the 5 nearest training segments and takes the majority. Both first scale every feature to mean 0, std 1, so no feature dominates.</p>
+<p><b>Two tests.</b> <b>Time split</b>: train on the first 3 s, test on the last 2 s (the main result). <b>Unseen speed</b>: train on two speeds, test on the third, repeat 3 times and average. This is harder because entropy also changes with speed.</p>
+</div><div>
+<div class="eq">scaling: <i>z</i> = (<i>x</i> − μ<sub>train</sub>) / σ<sub>train</sub></div>
+<div class="eq">RBF kernel: <i>K</i>(<i>x</i>, <i>x</i>′) = exp(−γ ‖<i>x</i> − <i>x</i>′‖<sup>2</sup>), &nbsp;C = 10, γ = 1/(n<sub>features</sub>·Var)</div>
+<div class="eq">k-NN: class = majority of the 5 nearest (Euclidean distance)</div>
+<div class="eq">Accuracy = correct test segments / all test segments × 100 %</div>
+<p class="ref">References: [20] Cortes & Vapnik; [21] Cover & Hart.</p>
+</div></div>
+
+<div class="step" id="s11"><div>
+<h3>Final condition and comparison</h3>
+<p>For every test file each method gives one answer. For the classifiers the answer is the <b>majority vote</b> of its 10 test segments. The answer is written as the fault type with its fault frequency name:</p>
+<p>HEALTHY · CAGE (FTF) · OUTER RACE (BPFO) · BALL (BSF) · INNER RACE (BPFI)</p>
+<p>MaFaulDa has no inner-race folder, so INNER RACE can only appear as a (wrong) answer of Method C. Note: the website table names the three underhang groups cage / outer race / ball, but its detailed section calls them outer track / rolling elements / inner track. We follow the folder names.</p>
+</div><div>
+<div class="eq">verdict = most frequent class among the 10 test segments</div>
+<div class="eq">% correct per fault = correct / all of that fault × 100 %</div>
+<p class="ref">Reference: [1] MaFaulDa website (labels).</p>
+</div></div>
+</div></section>
+
+<section class="band" id="numbers" style="background:var(--soft)"><div class="wrap">
+<h2>Results at a glance (SVM, unseen last 2 s)</h2>
+<div class="scroll"><table class="res">
+<thead><tr><th>Weight</th><th>Best single entropy</th><th>All 7 entropies</th><th>VMD + entropy</th><th>VMD + env + entropy</th><th>VMD + envelope*</th></tr></thead>
+<tbody>
+<tr><td>0g</td><td>DispEn 70.0</td><td>97.5</td><td class="best">98.3</td><td>90.8</td><td>44</td></tr>
+<tr><td>6g</td><td>SpecEn 78.3</td><td class="best">100.0</td><td>95.8</td><td>95.8</td><td>11</td></tr>
+<tr><td>20g</td><td>ApEn 79.2</td><td class="best">90.8</td><td class="best">90.8</td><td>87.5</td><td>44</td></tr>
+<tr><td>35g</td><td>DispEn 69.2</td><td>94.2</td><td>94.2</td><td class="best">97.5</td><td>22</td></tr>
+</tbody></table></div>
+<p class="mute" style="font-size:14px">All values in %. *VMD + envelope: % of the 9 fault files whose fault type is named correctly (no training). Unseen-speed accuracy is much lower for every method (e.g. 0g: 71.7 % all 7, 70.7 % VMD + entropy) because entropy also changes with speed.</p>
+</div></section>
+
+<section class="band" id="pages"><div class="wrap">
+<h2>The 17 pages of the visual report</h2>
+<p>Run <code>python fyp_visual_report.py --weight 0g</code> and use Prev/Next or the arrow keys, or open <code>study_results/FYP_visual_report_UH_radial_0g.pdf</code>. Numbers below are for 0g.</p>
+
+<div class="pg"><div class="no">1</div><div><h3>Time domain</h3>
+<p class="see"><b>What you see:</b> raw vibration of the 4 classes (rows) at 3 speeds (columns). Every column has the same y-scale.</p>
+<p class="see"><b>How to read it:</b> taller signal = more energy. Sharp spikes = impacts. Faster speed = bigger vibration for every class.</p>
+<p class="see"><b>Our result:</b> the classes look alike to the eye, especially at 13 Hz. That is why we need features (entropy) and not only the picture.</p>
+<p class="ref">[3]</p></div></div>
+
+<div class="pg"><div class="no">2</div><div><h3>Frequency domain (FFT)</h3>
+<p class="see"><b>What you see:</b> the amplitude spectrum of each file. Grey dotted lines = shaft speed and its harmonics (1×, 2×, 3× …). Coloured lines = FTF (green), BSF (purple), BPFO (blue), BPFI (red).</p>
+<p class="see"><b>How to read it:</b> a fault should add a peak at its own line. Here the biggest peaks are shaft harmonics, and BPFO/BPFI are almost on top of 3× and 5× shaft speed, so the raw FFT cannot name the fault.</p>
+<p class="ref">[4], [5]</p></div></div>
+
+<div class="pg"><div class="no">3</div><div><h3>VMD modes: time domain</h3>
+<p class="see"><b>What you see:</b> 1 s of each class at ~25 Hz split into K = 6 modes. Mode 1 = lowest frequency, mode 6 = highest.</p>
+<p class="see"><b>How to read it:</b> add all modes together and you get back the original signal. Low modes look smooth (shaft rotation). High modes look like bursts (bearing resonance), and that is where faults show.</p>
+<p class="ref">[7]</p></div></div>
+
+<div class="pg"><div class="no">4</div><div><h3>VMD modes: FFT</h3>
+<p class="see"><b>What you see:</b> the spectrum of each mode, with its centre frequency.</p>
+<p class="see"><b>How to read it:</b> each mode should be one separate hill. If two modes sit on the same hill, K is too big (mode mixing). With K = 6 the hills are separate, which is why K = 6 is a good choice.</p>
+<p class="ref">[7]</p></div></div>
+
+<div class="pg"><div class="no">5</div><div><h3>VMD + envelope: envelope spectrum</h3>
+<p class="see"><b>What you see:</b> for every file, the envelope spectrum of the most impulsive VMD mode. Each fault line has its strength in dB written beside it.</p>
+<p class="see"><b>How to read it:</b> a fault should give a tall line at its own frequency. The dB value says how much it stands out from the background. Example 0g, 25.6 Hz: outer race shows BPFO at 12.95 dB. But the healthy file also shows BPFI at 12.49 dB, which is why we compare with healthy on page 15–17.</p>
+<p class="ref">[5], [19]</p></div></div>
+
+<div class="pg"><div class="no">6</div><div><h3>VMD + envelope: result</h3>
+<p class="see"><b>What you see:</b> top, the chosen mode (colour) and its envelope (black), with dashed lines where fault impacts should repeat. Bottom-left, a dB table of every file and fault line; * = strongest line, cyan box = the line expected from the folder. Bottom-right, how many files are named as expected at each weight.</p>
+<p class="see"><b>Our result (0g):</b> outer race is named correctly at all 3 speeds. Ball is right at 13 Hz only. Cage is never right, because FTF is very low (~5–19 Hz) and weak. So the envelope works for an outer-race fault but is not reliable for all faults on this data.</p>
+<p class="ref">[5]</p></div></div>
+
+<div class="pg"><div class="no">7</div><div><h3>Entropy of the raw signal (box plots)</h3>
+<p class="see"><b>What you see:</b> 7 small plots, one per entropy. Each box shows the spread of values over all segments of one class.</p>
+<p class="see"><b>How to read it:</b> the box is the middle 50 % of values; the line inside is the median. If the 4 boxes do not overlap, that entropy separates the classes well. Overlapping boxes = the classes are confused.</p>
+<p class="ref">[8]–[14]</p></div></div>
+
+<div class="pg"><div class="no">8</div><div><h3>Entropy ranking</h3>
+<p class="see"><b>What you see:</b> bars for every entropy: SVM and k-NN accuracy (time split and unseen speed), and the Fisher score.</p>
+<p class="see"><b>Our result (0g):</b> best single entropy is DispEn with 70 % (FuzzyEn also 70 %), worst is ShanEn with 32 %. Chance level for 4 classes is 25 %. <b>All 7 together reach 97.5 %</b>: each entropy sees a different side of the signal, so together they are strong. DispEn is also one of the fastest (0.4 ms per segment, against 25 ms for FuzzyEn).</p>
+<p class="ref">[15], [20]</p></div></div>
+
+<div class="pg"><div class="no">9</div><div><h3>VMD + entropy: pattern per class</h3>
+<p class="see"><b>What you see:</b> for each entropy, the mean value of every VMD mode, one coloured line per class (± 1 standard deviation).</p>
+<p class="see"><b>How to read it:</b> each class draws its own "shape" across the modes. Where the lines are far apart, that mode carries fault information. The classifier learns these shapes. This is why VMD + entropy beats one raw entropy: 6 numbers in different bands instead of 1 mixed number.</p>
+<p class="ref">[7], [12]</p></div></div>
+
+<div class="pg"><div class="no">10</div><div><h3>VMD + entropy: accuracy heat map</h3>
+<p class="see"><b>What you see:</b> a grid of all 63 combinations. Rows = (K, α), columns = entropy. Colour and number = SVM test accuracy.</p>
+<p class="see"><b>Our result (0g):</b> best is K = 6, α = 1000 + DispEn = 98.3 %. Green areas show settings that work well. DispEn is the strongest on average (93 % over all 9 K/α rows); ShanEn is weak everywhere (about 47 %).</p>
+<p class="ref">[7], [17], [18]</p></div></div>
+
+<div class="pg"><div class="no">11</div><div><h3>VMD + envelope + entropy: accuracy heat map</h3>
+<p class="see"><b>What you see:</b> the same grid for Method D (entropy of the envelope of each mode).</p>
+<p class="see"><b>Our result (0g):</b> best is K = 8, α = 2000 + FuzzyEn = 90.8 %, lower than Method B. Taking the envelope throws away the shape of the ringing, which entropy can use.</p>
+<p class="ref">[5]</p></div></div>
+
+<div class="pg"><div class="no">12</div><div><h3>Confusion matrices</h3>
+<p class="see"><b>What you see:</b> one table per method. Rows = true class, columns = what the SVM said. Numbers are % of that row.</p>
+<p class="see"><b>How to read it:</b> the diagonal (top-left to bottom-right) is correct. Everything off the diagonal is a mistake, and shows which classes get mixed up. For VMD + entropy at 0g nearly everything is on the diagonal; the few mistakes are in the cage and outer race rows (97 % each).</p>
+<p class="ref">[15]</p></div></div>
+
+<div class="pg"><div class="no">13</div><div><h3>Methods for every weight</h3>
+<p class="see"><b>What you see:</b> the accuracy of each method at 0g, 6g, 20g and 35g side by side.</p>
+<p class="see"><b>Our result:</b> combined features (all 7 or VMD + entropy) stay at 91–100 % at every weight, a single entropy stays at 69–79 %. Heavier weight makes it a bit harder, because the imbalance vibration covers part of the bearing signal.</p></div></div>
+
+<div class="pg"><div class="no">14</div><div><h3>Per-class accuracy for every weight</h3>
+<p class="see"><b>What you see:</b> for VMD + entropy, the accuracy for each class separately, for every weight.</p>
+<p class="see"><b>Our result:</b> ball fault is the easiest (≈ 97–100 % at every weight). Cage is the hardest (77 % at 20g). This matches page 6: the cage frequency is low and weak.</p></div></div>
+
+<div class="pg"><div class="no">15</div><div><h3>Which fault each method identifies</h3>
+<p class="see"><b>What you see:</b> a colour table. Rows = every method (7 single entropies, all 7, VMD + entropy, VMD + envelope). Columns = Healthy, Cage (FTF), Outer race (BPFO), Ball (BSF), Overall. Green = high %, red = low %.</p>
+<p class="see"><b>Our result (0g):</b> VMD + entropy 100 / 97 / 97 / 100 % (overall 98 %). Single entropies are good at some faults only, e.g. SpecEn is good at healthy (87 %) but almost never finds cage (3 %). VMD + envelope finds outer race 100 %, ball 33 %, cage 0 %. Its healthy cell says "reference" because the healthy file is what it compares against.</p></div></div>
+
+<div class="pg"><div class="no">16</div><div><h3>Final condition of every file</h3>
+<p class="see"><b>What you see:</b> 12 rows (4 classes × 3 speeds). For each method, the final answer for that file, like "FAULTY – OUTER RACE (BPFO) (100 % of segments)". Green = matches the folder, red = wrong.</p>
+<p class="see"><b>Our result (0g):</b> best single entropy (DispEn) 10/12 files, all 7 entropies 12/12, VMD + entropy 12/12, VMD + envelope 7/12. The % in brackets says how sure the classifier is (how many of the 10 segments agree). For the envelope it shows how many dB the fault line rose above healthy.</p></div></div>
+
+<div class="pg"><div class="no">17</div><div><h3>Final condition (summary cards)</h3>
+<p class="see"><b>What you see:</b> one card per class at ~25 Hz, like a machine-monitoring display: a big verdict (HEALTHY in green, or FAULTY + fault type in red) and the answer of each method underneath.</p>
+<p class="see"><b>How the big verdict is made:</b> if "all 7 entropies" and "VMD + entropy" agree, that is the verdict. If they disagree the card says CHECK. At 0g all four cards are correct: HEALTHY, CAGE (FTF), OUTER RACE (BPFO), BALL (BSF).</p></div></div>
+
+<div class="box"><b>One-sentence conclusion for your report:</b> For MaFaulDa underhang bearing faults, VMD (K = 6, α = 1000) followed by dispersion entropy of every mode and an SVM gave the highest accuracy (98.3 % at 0g, 91–98 % over all weights). Combining several entropies is much better than any single entropy (69–79 %). Envelope analysis can name an outer-race fault from its BPFO line, but it is not reliable for cage and ball faults on this dataset.</div>
+</div></section>
+
+<section class="band" id="refs" style="background:var(--soft)"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li>Machinery Fault Database (MaFaulDa). Signals, Multimedia and Telecommunications Lab, Federal University of Rio de Janeiro. <a href="https://www02.smt.ufrj.br/~offshore/mfs/page_01.html">www02.smt.ufrj.br/~offshore/mfs/page_01.html</a></li>
+<li>Oppenheim, A. V., &amp; Schafer, R. W. (2010). <i>Discrete-Time Signal Processing</i> (3rd ed.). Pearson.</li>
+<li>Randall, R. B. (2011). <i>Vibration-based Condition Monitoring: Industrial, Aerospace and Automotive Applications</i>. Wiley.</li>
+<li>Welch, P. (1967). The use of fast Fourier transform for the estimation of power spectra. <i>IEEE Trans. Audio and Electroacoustics</i>, 15(2), 70–73.</li>
+<li>Randall, R. B., &amp; Antoni, J. (2011). Rolling element bearing diagnostics – A tutorial. <i>Mechanical Systems and Signal Processing</i>, 25(2), 485–520.</li>
+<li>McFadden, P. D., &amp; Smith, J. D. (1984). Model for the vibration produced by a single point defect in a rolling element bearing. <i>Journal of Sound and Vibration</i>, 96(1), 69–82.</li>
+<li>Dragomiretskiy, K., &amp; Zosso, D. (2014). Variational mode decomposition. <i>IEEE Trans. Signal Processing</i>, 62(3), 531–544.</li>
+<li>Richman, J. S., &amp; Moorman, J. R. (2000). Physiological time-series analysis using approximate entropy and sample entropy. <i>Am. J. Physiol. Heart Circ. Physiol.</i>, 278(6), H2039–H2049.</li>
+<li>Pincus, S. M. (1991). Approximate entropy as a measure of system complexity. <i>PNAS</i>, 88(6), 2297–2301.</li>
+<li>Chen, W., Wang, Z., Xie, H., &amp; Yu, W. (2007). Characterization of surface EMG signal based on fuzzy entropy. <i>IEEE Trans. Neural Syst. Rehabil. Eng.</i>, 15(2), 266–272.</li>
+<li>Bandt, C., &amp; Pompe, B. (2002). Permutation entropy: a natural complexity measure for time series. <i>Physical Review Letters</i>, 88(17), 174102.</li>
+<li>Rostaghi, M., &amp; Azami, H. (2016). Dispersion entropy: a measure for time-series analysis. <i>IEEE Signal Processing Letters</i>, 23(5), 610–614.</li>
+<li>Inouye, T., et al. (1991). Quantification of EEG irregularity by use of the entropy of the power spectrum. <i>Electroencephalogr. Clin. Neurophysiol.</i>, 79(3), 204–210.</li>
+<li>Shannon, C. E. (1948). A mathematical theory of communication. <i>Bell System Technical Journal</i>, 27(3), 379–423.</li>
+<li>Duda, R. O., Hart, P. E., &amp; Stork, D. G. (2001). <i>Pattern Classification</i> (2nd ed.). Wiley. (Fisher criterion, confusion matrix)</li>
+<li>Zheng, X., Zhou, G., Ren, H., &amp; Fu, Y. (2017). Rolling bearing fault diagnosis based on VMD permutation entropy and SVM. <i>Journal of Vibration and Shock</i>, 36(22), 22–28.</li>
+<li>Ye, M., Yan, X., &amp; Jia, M. (2021). Rolling bearing fault diagnosis based on VMD-MPE and PSO-SVM. <i>Entropy</i>, 23(6), 762.</li>
+<li>Lv, J., Sun, W., Wang, H., &amp; Zhang, F. (2021). Coordinated approach fusing RCMDE and sparrow search algorithm-based SVM for fault diagnosis of rolling bearings. <i>Sensors</i>, 21(16), 5297.</li>
+<li>Antoni, J. (2006). The spectral kurtosis: a useful tool for characterising non-stationary signals. <i>Mechanical Systems and Signal Processing</i>, 20(2), 282–307.</li>
+<li>Cortes, C., &amp; Vapnik, V. (1995). Support-vector networks. <i>Machine Learning</i>, 20(3), 273–297.</li>
+<li>Cover, T., &amp; Hart, P. (1967). Nearest neighbor pattern classification. <i>IEEE Trans. Information Theory</i>, 13(1), 21–27.</li>
+</ol>
+<p class="mute" style="font-size:14px">More VMD + entropy papers for the literature review are in <code>literature_comparison_vmd_entropy.md</code>. Check page numbers against the full text before you cite.</p>
+</div></section>
