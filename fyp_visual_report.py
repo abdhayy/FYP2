@@ -110,7 +110,74 @@ def prepare(a):
     fp = os.path.join(S.OUT, "cache", f"B_vmd_K{K}_a{alpha:g}_{tag}.csv")
     if os.path.exists(fp):
         D["fingerprint"] = (K, alpha, None, pd.read_csv(fp))
+    D["verdicts"], D["vtable"] = final_verdicts(D, a)
     return D
+
+
+# ============================== final condition of every method ==============================
+NAME = {"normal": "HEALTHY", "cage_fault": "CAGE (FTF)", "outer_race": "OUTER RACE (BPFO)",
+        "ball_fault": "BALL (BSF)", "inner": "INNER RACE (BPFI)"}
+LINE2CLS = {"FTF": "cage_fault", "BPFO": "outer_race", "BSF": "ball_fault", "BPFI": "inner"}
+ENV_RISE_DB = 3.0      # VMD + envelope: a line must be this much stronger than in the healthy file at the same speed
+
+
+def _svm_test(X, meta):
+    """SVM trained on the first 3 s of every file, predictions for the last 2 s (same split as the study)."""
+    X = np.nan_to_num(np.asarray(X, float).reshape(len(meta), -1))
+    tr = (meta["seg"] < int(S.TRAIN_S / S.SEG_S)).to_numpy()
+    clf = S.classifiers()["SVM"].fit(X[tr], meta["cls"].to_numpy()[tr])
+    out = meta[~tr][["cls", "group"]].copy()
+    out["pred"] = clf.predict(X[~tr])
+    return out
+
+
+def final_verdicts(D, a):
+    """For every method: the predicted condition of every test segment (classifiers) or file (envelope).
+    Returns {method: DataFrame(cls, group, pred)} and a per-file table of majority verdicts."""
+    V = {}
+    E = D["ent"]
+    meta = E[["cls", "group", "seg"]]
+    for e in S.ENT_KEYS:
+        V[f"Entropy: {e}"] = _svm_test(E[[e]], meta)
+    V["Entropy: all 7"] = _svm_test(E[S.ENT_KEYS], meta)
+    w = D["acc"].iloc[0]
+    Kw, aw, ew = int(w["K"]), float(w["alpha"]), w["entropy"]
+    C = pd.read_csv(os.path.join(S.OUT, "cache", f"B_vmd_K{Kw}_a{aw:g}_{D['tag']}.csv")).sort_values(
+        ["cls", "group", "seg", "mode"])
+    kv = C[C["mode"] == 1][["cls", "group", "seg"]].reset_index(drop=True)
+    V[f"VMD + entropy (K={Kw}, a={aw:g}, {ew})"] = _svm_test(C[ew].to_numpy().reshape(len(kv), Kw), kv)
+    D["vmd_name"] = f"VMD + entropy (K={Kw}, a={aw:g}, {ew})"
+
+    # VMD + envelope: strongest RISE of a fault line compared with the healthy file at the same speed
+    L = pd.read_csv(os.path.join(S.OUT, f"S5_envelope_lines_{D['tag']}.csv"))
+    f = D["files"]
+    L["group"] = [f[(f["cls"] == c) & (np.isclose(f["hz"], h))]["group"].iloc[0] for c, h in zip(L["class"], L["file_hz"])]
+    rows = []
+    for _, r in L.iterrows():
+        h = L[(L["class"] == "normal") & (L["group"] == r["group"])].iloc[0]
+        rise = {ln: r[f"{ln}_dB"] - h[f"{ln}_dB"] for ln in ("FTF", "BSF", "BPFO", "BPFI")}
+        top = max(rise, key=rise.get)
+        pred = LINE2CLS[top] if rise[top] >= ENV_RISE_DB else "normal"
+        rows.append({"cls": r["class"], "group": r["group"], "pred": pred, "rise": rise[top], "line": top})
+    V["VMD + envelope"] = pd.DataFrame(rows)
+
+    # per-file majority verdict
+    T = []
+    for (c, g), _ in D["files"].groupby(["cls", "group"], sort=False):
+        row = {"cls": c, "group": g, "hz": D["sig"][(c, g)]["hz"]}
+        for m, d in V.items():
+            dd = d[(d["cls"] == c) & (d["group"] == g)]
+            vc = dd["pred"].value_counts()
+            row[m] = vc.index[0]
+            row[m + " %"] = 100 * vc.iloc[0] / len(dd)
+        T.append(row)
+    T = pd.DataFrame(T)
+    out = T.copy()
+    for m in V:
+        out[m] = out[m].map(NAME)
+    out["cls"] = out["cls"].map(NAME)
+    out.round(1).to_csv(os.path.join(S.OUT, f"S9_final_condition_{D['tag']}.csv"), index=False)
+    return V, T
 
 
 # ============================== helpers ==============================
@@ -379,6 +446,116 @@ def p_heat_env(fig, D, a):
     _heat(fig, D["acc_env"], "VMD + envelope + entropy", "Feature = one entropy of the envelope of every mode.")
 
 
+def _cell(ax, x, y, w, h, text, color, bold=False, fs=8.5):
+    ax.add_patch(plt.Rectangle((x, y), w, h, facecolor=color, edgecolor="white", lw=1.5))
+    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs, fontweight="bold" if bold else "normal")
+
+
+def _main_methods(D):
+    best = "Entropy: " + D["rank"].iloc[0]["entropy"]
+    return [best, "Entropy: all 7", D["vmd_name"], "VMD + envelope"]
+
+
+def p_final_table(fig, D, a):
+    """Final condition of every test file for the main methods (majority over the test segments)."""
+    T = D["vtable"]
+    methods = _main_methods(D)
+    ax = fig.add_axes([0.03, 0.12, 0.94, 0.74]); ax.axis("off")
+    ncol = 2 + len(methods)
+    widths = [0.13, 0.13] + [0.185] * len(methods)
+    xs = np.concatenate([[0], np.cumsum(widths)[:-1]])
+    nrow = len(T) + 1
+    hgt = 1.0 / nrow
+    heads = ["True condition\n(folder)", "File (Hz)"] + [m.replace(" (", "\n(") for m in methods]
+    for j, hd in enumerate(heads):
+        _cell(ax, xs[j], 1 - hgt, widths[j], hgt, hd, "#37474f", bold=True, fs=9)
+        ax.texts[-1].set_color("white")
+    for i, (_, r) in enumerate(T.iterrows()):
+        y = 1 - (i + 2) * hgt
+        _cell(ax, xs[0], y, widths[0], hgt, NAME[r["cls"]], "#eceff1", bold=True)
+        _cell(ax, xs[1], y, widths[1], hgt, f"{r['hz']:.1f}", "#eceff1")
+        for j, m in enumerate(methods):
+            ok = r[m] == r["cls"]
+            extra = (f"  ({r[m + ' %']:.0f} % of segments)" if m != "VMD + envelope"
+                     else (f"  (+{D['verdicts'][m].set_index(['cls', 'group']).loc[(r['cls'], r['group']), 'rise']:.1f} dB)"
+                           if r["cls"] != "normal" else "  (reference)"))
+            _cell(ax, xs[2 + j], y, widths[2 + j], hgt, ("FAULTY - " if r[m] != "normal" else "") + NAME[r[m]] + extra,
+                  "#c8e6c9" if ok else "#ffcdd2", bold=ok)
+    ax.set_xlim(0, sum(widths)); ax.set_ylim(0, 1)
+    n_ok = {m: int((T[m] == T["cls"]).sum()) for m in methods}
+    fig.text(0.5, 0.885, "   |   ".join(f"{m}: {n_ok[m]}/{len(T)} files correct" for m in methods),
+             ha="center", fontsize=9.5, fontweight="bold")
+    fig.text(0.03, 0.04, "Green = matches the folder, red = does not. Classifiers: SVM trained on the first 3 s of every "
+             "file, verdict = most frequent answer for the last 2 s (10 segments).\nVMD + envelope: the fault line "
+             "(FTF/BSF/BPFO/BPFI) that rises most above the healthy file at the same speed; FAULTY if it rises at least "
+             f"{ENV_RISE_DB:g} dB. BPFI = inner race, which has no folder of its own.\nNaming: cage = FTF, outer race = "
+             "BPFO, ball = BSF, inner race = BPFI. The website's detailed section calls the three underhang groups "
+             "outer track / rolling elements / inner track (see report).", fontsize=8.5, va="bottom")
+    explain(fig, "Final condition of every file: HEALTHY, or FAULTY + fault type, for each method.")
+
+
+def p_final_cards(fig, D, a):
+    """Like the old 'Final condition' page: one card per class at the medium speed."""
+    T = D["vtable"]
+    methods = _main_methods(D)
+    for j, c in enumerate(S.CLASSES):
+        r = T[(T["cls"] == c) & (T["group"] == D["mid"])].iloc[0]
+        ax = fig.add_axes([0.02 + j * 0.245, 0.10, 0.225, 0.76]); ax.axis("off")
+        ax.add_patch(plt.Rectangle((0, 0), 1, 1, facecolor="#fafafa", edgecolor="#b0bec5", lw=1.5))
+        ax.text(0.5, 0.95, f"{c} {a.weight} - {r['hz']:.1f} Hz", ha="center", fontsize=10, color="#555")
+        votes = [r[m] for m in methods[1:3]]                       # all 7 entropies + VMD + entropy
+        final = votes[0] if votes[0] == votes[1] else None
+        txt = ("HEALTHY" if final == "normal" else f"FAULTY\n{NAME[final]}") if final else "CHECK"
+        col = "#2e7d32" if final == "normal" else ("#c62828" if final else "#ef6c00")
+        ax.text(0.5, 0.80, txt, ha="center", va="center", fontsize=17, fontweight="bold", color=col)
+        y = 0.62
+        for m in methods:
+            ok = r[m] == r["cls"]
+            ax.text(0.05, y, m.replace(" (", "\n("), fontsize=8.5, fontweight="bold", va="top")
+            ax.text(0.95, y, ("FAULTY - " if r[m] != "normal" else "") + NAME[r[m]], fontsize=8.5, va="top", ha="right",
+                    color="#2e7d32" if ok else "#c62828")
+            y -= 0.12
+        ax.text(0.05, 0.08, f"True folder: {NAME[c]}", fontsize=9, fontweight="bold")
+        ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+    fig.text(0.5, 0.04, "Final = the verdict of 'all 7 entropies' and 'VMD + entropy' when they agree, otherwise CHECK. "
+             "Green = matches the folder.", ha="center", fontsize=9)
+    explain(fig, f"Final condition at about {D['mid']:g} Hz (one card per class).")
+
+
+def p_method_by_fault(fig, D, a):
+    """Every method: % of test segments (files for the envelope) where it names each condition correctly."""
+    V = D["verdicts"]
+    cols = S.CLASSES + ["overall"]
+    rows, names = [], []
+    for m, d in V.items():
+        r = [100 * np.mean(d[d["cls"] == c]["pred"] == c) for c in S.CLASSES]
+        dd = d[d["cls"] != "normal"] if m == "VMD + envelope" else d
+        r.append(100 * np.mean(dd["pred"] == dd["cls"]))
+        rows.append(r); names.append(m)
+    M = np.array(rows)
+    pd.DataFrame(M, index=names, columns=[NAME[c] if c in NAME else c for c in cols]).round(1).to_csv(
+        os.path.join(S.OUT, f"S9_method_by_fault_{D['tag']}.csv"))
+    ax = fig.add_axes([0.22, 0.12, 0.62, 0.72])
+    im = ax.imshow(M, cmap="RdYlGn", vmin=0, vmax=100, aspect="auto")
+    for i in range(M.shape[0]):
+        for j in range(M.shape[1]):
+            ref = names[i] == "VMD + envelope" and j == 0
+            if ref:
+                ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, facecolor="#cfd8dc"))
+            ax.text(j, i, "reference" if ref else f"{M[i, j]:.0f}", ha="center", va="center", fontsize=10,
+                    fontweight="bold" if j == M.shape[1] - 1 else "normal")
+    ax.set_xticks(range(len(cols)), ["Healthy", "Cage\n(FTF)", "Outer race\n(BPFO)", "Ball\n(BSF)", "OVERALL"])
+    ax.set_yticks(range(len(names)), names, fontsize=9.5)
+    ax.axhline(6.5, color="k", lw=1.5); ax.axhline(7.5, color="k", lw=1.5); ax.axhline(8.5, color="k", lw=1.5)
+    ax.xaxis.tick_top()
+    fig.colorbar(im, ax=ax, fraction=0.03, label="Correct (%)")
+    best = names[int(np.argmax(M[:, -1]))]
+    fig.text(0.5, 0.05, f"Best overall: {best} ({M[:, -1].max():.0f} %).  Classifiers: % of test segments (last 2 s) "
+             f"named correctly. VMD + envelope: % of files (3 per class); its overall uses the 9 fault files only, the healthy files are its reference.",
+             ha="center", fontsize=9)
+    explain(fig, "Which condition each method names correctly: every entropy alone, all 7, VMD + entropy, VMD + envelope.")
+
+
 def p_confusion(fig, D, a):
     ax = grid(fig, 1, 4).ravel()
     for axi, (title, (yt, yp)) in zip(ax, D["cm"]):
@@ -481,7 +658,10 @@ PAGES = [("1. Time domain", p_time), ("2. Frequency domain (FFT)", p_fft),
          ("8. Entropy ranking", p_ent_rank), ("9. VMD + entropy: pattern per class", p_fingerprint),
          ("10. VMD + entropy: accuracy", p_heat_vmd), ("11. VMD + envelope + entropy: accuracy", p_heat_env),
          ("12. Confusion matrices", p_confusion), ("13. Methods for every weight", p_weights),
-         ("14. Per-class accuracy for every weight", p_weights_class)]
+         ("14. Per-class accuracy for every weight", p_weights_class),
+         ("15. Which fault each method identifies", p_method_by_fault),
+         ("16. Final condition of every file", p_final_table),
+         ("17. Final condition (summary cards)", p_final_cards)]
 
 
 def draw(fig, i, D, a):

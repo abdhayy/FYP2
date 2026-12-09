@@ -1,0 +1,11 @@
+,HEALTHY,CAGE (FTF),OUTER RACE (BPFO),BALL (BSF),overall
+Entropy: SampEn,86.7,53.3,80.0,93.3,78.3
+Entropy: ApEn,90.0,50.0,80.0,96.7,79.2
+Entropy: FuzzyEn,50.0,23.3,56.7,100.0,57.5
+Entropy: PermEn,83.3,40.0,50.0,96.7,67.5
+Entropy: DispEn,50.0,30.0,63.3,100.0,60.8
+Entropy: SpecEn,80.0,60.0,43.3,90.0,68.3
+Entropy: ShanEn,40.0,53.3,0.0,86.7,45.0
+Entropy: all 7,90.0,76.7,96.7,100.0,90.8
+"VMD + entropy (K=8, a=2000, PermEn)",93.3,76.7,93.3,100.0,90.8
+VMD + envelope,100.0,33.3,33.3,66.7,44.4
